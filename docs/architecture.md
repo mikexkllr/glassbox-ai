@@ -400,8 +400,9 @@ back as agent events on scope `tutor:<id>`.
 - **Hints until you've answered.** The prompt carries the right answer marked "for you only" plus a
   hard no-spoiler rule while `screen.answered` is false. It's a prompt, not a guarantee.
 - **Repository text is data.** Code goes in fenced and labelled as such, and is capped in size.
-- **Nothing outlives the screen.** Closing the panel or moving on cancels the call; there is also a
-  90 s timeout. Errors are translated by `explainError` and can be retried.
+- **Nothing outlives the lesson.** The conversation belongs to the player, not the panel: close the
+  panel or go to the next screen and the reply keeps arriving. Stop, leaving the lesson and a 90 s
+  timeout cancel the call. Errors are translated by `explainError` and can be retried.
 - **"Look in the repo"** hands the question to the slow path, the full agent (`askWhy`).
 
 ## 10. Tests
