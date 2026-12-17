@@ -33,15 +33,14 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
     let res: ScoreResult
     try {
       res = await window.glassbox.scoreAnswer(diff, check.prompt, check.answer, guess)
-      // Base for engaging + bonus scaled by how good the answer was.
-      const base = rewardOnce(`selfcheck:${sectionId}`, 10, { reason: tr('good interaction') })
       const bonus = Math.round(res.score / 4) // up to +25
       if (bonus > 0) award(bonus, { x: e.clientX, y: e.clientY, reason: `${res.score}/100`, sound: 'coin', confetti: res.score >= 90 })
       if (res.score >= 90) unlock('big_brain')
-      void base
     } catch {
       res = { score: 50, verdict: tr('Nice try!'), good: tr('You engaged with it.'), missing: tr('Could not reach the model.') }
     }
+    // For engaging, graded or not: the section's chest waits for this one.
+    rewardOnce(`selfcheck:${sectionId}`, 10, { reason: tr('good interaction') })
     setScore(res)
     setSelfCheckResult(sectionId, { guess, score: res })
     setScoring(false)
