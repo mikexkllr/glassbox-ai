@@ -9,6 +9,7 @@ import {
   scoreSchema,
   reviewSchema,
   findingAssessmentSchema,
+  withOwnIds,
   type OverviewPayload,
   type SectionPayload,
   type ScorePayload,
@@ -266,7 +267,7 @@ ${ARCH_BRIEF}`
   emit({ kind: 'done', scope })
   const overview = captured as Overview
   // Models like to number a list they're asked to order; the path numbers it too.
-  return { ...overview, sections: overview.sections.map((p) => ({ ...p, title: unnumbered(p.title) })) }
+  return { ...overview, sections: withOwnIds(overview.sections).map((p) => ({ ...p, title: unnumbered(p.title) })) }
 }
 
 // ---------------------------------------------------------------------------
