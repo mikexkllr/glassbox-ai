@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayStr, useGame } from '../src/renderer/game/store'
+import { fixedKey, missKey, outstandingMistakes } from '../src/renderer/lib/lessons'
 
 describe('streak days', () => {
   it('follow the local calendar, not UTC', () => {
@@ -36,6 +37,18 @@ describe('the streak', () => {
 })
 
 describe('the profile', () => {
+  it('brings a question back to Practice when it is missed again after being fixed there', () => {
+    const { mark, unmark } = useGame.getState()
+    const miss = (id: string) => (mark(missKey(id)), unmark(fixedKey(id)))
+    const waiting = () => outstandingMistakes(useGame.getState().rewarded)
+    miss('sec-a/quiz/q1')
+    expect(waiting()).toEqual(['sec-a/quiz/q1'])
+    mark(fixedKey('sec-a/quiz/q1'))
+    expect(waiting()).toEqual([])
+    miss('sec-a/quiz/q1')
+    expect(waiting()).toEqual(['sec-a/quiz/q1'])
+  })
+
   it('remembers the learner across restarts and forgets them on reset', () => {
     useGame.getState().observeAnswer(45, 1)
     useGame.getState().setLearnerOverride('some')

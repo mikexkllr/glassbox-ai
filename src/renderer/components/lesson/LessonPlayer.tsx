@@ -13,6 +13,7 @@ import {
   buildWarmupLesson,
   difficultyOf,
   doneKey,
+  fixedKey,
   grade,
   isGraded,
   isTeaching,
@@ -112,6 +113,7 @@ export default function LessonPlayer({
   const prefetchNext = useStore((s) => s.settings?.prefetchNext)
 
   const mark = useGame((s) => s.mark)
+  const unmark = useGame((s) => s.unmark)
   const unlock = useGame((s) => s.unlock)
   const completeLesson = useGame((s) => s.completeLesson)
   const pushFx = useGame((s) => s.pushFx)
@@ -227,6 +229,7 @@ export default function LessonPlayer({
       return
     }
     mark(missKey(ex.id))
+    unmark(fixedKey(ex.id)) // missed again after Practice: it has to wait there again
     // A question that won't stick today goes to Practice (the miss above keeps it there):
     // the same one over and over teaches nothing, and a lesson has to be finishable.
     const letGo = !!queue && queue.filter((q) => q.retry && q.ex.id === ex.id).length >= MAX_RETRIES

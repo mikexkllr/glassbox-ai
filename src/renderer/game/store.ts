@@ -155,6 +155,7 @@ interface GameState {
   toggleSfx: () => void
   unlock: (id: string) => void
   mark: (key: string) => void
+  unmark: (key: string) => void
   countPrefix: (prefix: string) => number
   setScope: (scope: string) => void
   clearScope: (scope?: string) => void
@@ -520,6 +521,16 @@ export const useGame = create<GameState>((set, get) => {
     mark: (key) => {
       if (get().rewarded[key]) return
       recordKey(key)
+      persist()
+    },
+
+    unmark: (key) => {
+      const s = get()
+      if (!s.progress[s.scope]?.[key]) return
+      const bucket = { ...s.progress[s.scope] }
+      delete bucket[key]
+      const progress = { ...s.progress, [s.scope]: bucket }
+      set({ progress, rewarded: viewOf(s.globalRewarded, progress, s.scope) })
       persist()
     },
 
