@@ -6,6 +6,7 @@ import { useStore } from '../store'
 import { useGame } from '../game/store'
 import { play } from '../game/sfx'
 import { cn } from '../lib/files'
+import { shuffle, withMixedOptions } from '../lib/shuffle'
 import { useStrings, type Strings } from '../lib/i18n'
 
 /**
@@ -43,15 +44,6 @@ const FILE_LADDER: Array<[number, number]> = [
   [21, 50],
   [51, Infinity]
 ]
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
 
 /** The rounds available for this journey, in play order. Empty = nothing to play. */
 export function buildArchRounds(overview: Overview | null, diff: DiffSummary | null, t: Strings): ArchRound[] {
@@ -478,7 +470,7 @@ function QuizRound({
   onResolve: () => void
   onNext: () => void
 }) {
-  const { q } = round
+  const q = useMemo(() => withMixedOptions(round.q), [round.q])
   const award = useGame((s) => s.award)
   const mark = useGame((s) => s.mark)
   const breakCombo = useGame((s) => s.breakCombo)

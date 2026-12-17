@@ -14,6 +14,7 @@ import {
   validWhatIf,
   type Exercise
 } from '../src/renderer/lib/lessons'
+import { withMixedOptions } from '../src/renderer/lib/shuffle'
 import { LEVELS } from '../src/renderer/lib/learner'
 import { overview, plan, section } from './fixtures'
 
@@ -185,4 +186,12 @@ describe('matching words to their meaning', () => {
     const right = pairs(terms, STRINGS.de).map((p) => p.right)
     expect(right).toEqual(['Der ___ zeigt alles auf einmal.', 'In ___ liegt der Zustand der App.', 'Ein ___ ist die Nummer eines Fensters.'])
   })
+})
+
+it('answers from the model are mixed, and the right one stays right', () => {
+  const q = { question: 'Why?', options: ['right', 'a', 'b', 'c'], correctIndex: 0 }
+  const mixed = Array.from({ length: 200 }, () => withMixedOptions(q))
+  expect(mixed.every((m) => m.options[m.correctIndex] === 'right')).toBe(true)
+  expect(new Set(mixed.map((m) => m.correctIndex)).size).toBe(4)
+  expect(q.options[0]).toBe('right')
 })

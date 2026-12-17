@@ -17,6 +17,7 @@ import type {
 import type { Strings } from './i18n'
 import { ARCH_DONE_KEY, FACET_META, buildArchRounds, type OrderItem } from '../components/ArchRecon'
 import { buildChallenge, deriveSymbols } from '../components/Insights'
+import { shuffle } from './shuffle'
 import { LEVELS } from './learner'
 
 /**
@@ -289,15 +290,6 @@ export function lessonPayout(s: { firstTry: number; retried: number; perfect: bo
 // ---------------------------------------------------------------------------
 // Builders
 // ---------------------------------------------------------------------------
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
 
 /** Shuffle a choice's options, keeping track of where the right one lands. */
 function shuffledChoice<T extends { options: string[]; correct: number; ordered?: boolean }>(c: T): T {
