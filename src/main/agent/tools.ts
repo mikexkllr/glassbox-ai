@@ -28,11 +28,17 @@ export interface Investigation {
   trail: TrailEntry[]
 }
 
-function insideRepo(repoRoot: string, rel: string): string | null {
+async function insideRepo(repoRoot: string, rel: string): Promise<string | null> {
+  const within = (p: string, root: string) => p === root || p.startsWith(root + path.sep)
   const resolved = path.resolve(repoRoot, rel)
-  const root = path.resolve(repoRoot)
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) return null
-  return resolved
+  if (!within(resolved, path.resolve(repoRoot))) return null
+  try {
+    // A link committed to the repo can point anywhere on this machine, and what it holds would go to the model.
+    const real = await fsp.realpath(resolved)
+    return within(real, await fsp.realpath(repoRoot)) ? real : null
+  } catch {
+    return resolved // not there; reading it says so
+  }
 }
 
 function globToRegExp(glob: string): RegExp {
@@ -89,7 +95,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
 
   const readFile = tool(
     async ({ path: rel, startLine, endLine }) => {
-      const abs = insideRepo(repoRoot, rel)
+      const abs = await insideRepo(repoRoot, rel)
       if (!abs) return `Refused: "${rel}" is outside the repository.`
       if (!filesRead.has(rel) && filesRead.size >= ctx.maxFiles) {
         return `Investigation budget reached (${ctx.maxFiles} files). Summarize with what you already have, then call the submit tool.`
@@ -187,7 +193,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
 
   const ls = tool(
     async ({ dir }) => {
-      const abs = insideRepo(repoRoot, dir || '.')
+      const abs = await insideRepo(repoRoot, dir || '.')
       if (!abs) return `Refused: "${dir}" is outside the repository.`
       let entries: fs.Dirent[]
       try {
