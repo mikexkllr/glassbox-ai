@@ -25,6 +25,8 @@ const course = (repo: string): DiffSummary => ({
 const overviews = slow<Overview>()
 const sections = slow<WalkthroughSection>()
 const chats = slow<{ answer: string; trail: [] }>()
+const branches = slow<{ branches: []; current: string; defaultBase: string; fetched: boolean }>()
+const asked: string[] = []
 const saved = new Map<string, PersistedSession>()
 
 vi.stubGlobal('window', {
@@ -32,6 +34,7 @@ vi.stubGlobal('window', {
     generateOverview: overviews.call,
     generateSection: sections.call,
     chat: chats.call,
+    listBranches: (repoPath: string) => (asked.push(repoPath), branches.call()),
     computeTopicSnapshot: async (repoPath: string) => course(repoPath.split('/').pop()!),
     loadSession: async (key: string) => saved.get(key) ?? null,
     saveSession: async (s: PersistedSession) => void saved.set(s.key, s)
@@ -135,4 +138,19 @@ it('a course left and reopened keeps the first version that lands', async () => 
   overviews.waiting[1].resolve(titled('Second'))
   await settle()
   expect(store().overview?.title).toBe('First')
+})
+
+it('a repository picked while another is being fetched gets its turn', async () => {
+  useStore.setState({ repoPath: '/repos/alpha', fetchingBranches: false })
+  void store().refreshBranches()
+  useStore.setState({ repoPath: '/repos/beta' })
+  void store().refreshBranches()
+  branches.waiting[0].resolve({ branches: [], current: 'main', defaultBase: 'main', fetched: true })
+  await settle()
+  expect(asked).toEqual(['/repos/alpha', '/repos/beta'])
+  useStore.setState({ repoPath: '/repos/alpha', fetchError: null })
+  branches.waiting[1].reject(new Error('beta is offline'))
+  await settle()
+  expect(asked).toEqual(['/repos/alpha', '/repos/beta', '/repos/alpha'])
+  expect(store().fetchError).toBeNull()
 })

@@ -337,7 +337,7 @@ export const useStore = create<State>((set, get) => {
       // this result belongs to the old one and must not overwrite the new list.
       if (get().repoPath !== repoPath) {
         set({ fetchingBranches: false })
-        return
+        return void get().refreshBranches(doFetch) // the new one was turned away while this ran
       }
       // Only fall back to defaults when the picked branch vanished (deleted,
       // pruned) — a refresh must never silently re-point a deliberate choice.
@@ -352,7 +352,9 @@ export const useStore = create<State>((set, get) => {
         fetchingBranches: false
       })
     } catch (e) {
-      set({ fetchingBranches: false, fetchError: explainError(e, strings()) })
+      set({ fetchingBranches: false })
+      if (get().repoPath !== repoPath) return void get().refreshBranches(doFetch)
+      set({ fetchError: explainError(e, strings()) })
     }
   },
 
