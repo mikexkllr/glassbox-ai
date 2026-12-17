@@ -33,3 +33,18 @@ describe('the file tools stay inside the repository', () => {
     expect(await use('repo_read_file', { path: 'src/alias.ts' })).toContain('const inside')
   })
 })
+
+describe('searching the repository', () => {
+  it('understands the globs models write', async () => {
+    mkdirSync(join(repo, 'src', 'ui'), { recursive: true })
+    writeFileSync(join(repo, 'src', 'ui', 'card.tsx'), 'const inside = 2')
+    writeFileSync(join(repo, 'src', 'unreal.ts'), '')
+    for (const glob of ['*.ts', '**/*.{ts,tsx}', 'src/**/*.{js,ts}']) {
+      expect(await use('repo_grep', { pattern: 'inside', glob }), glob).toContain('src/real.ts:1')
+    }
+    expect(await use('repo_grep', { pattern: 'inside', glob: '*.{ts,tsx}' })).toContain('src/ui/card.tsx:1')
+    // A whole name, not just how it ends.
+    expect(await use('repo_glob', { pattern: '**/real.ts' })).toBe('src/real.ts')
+    expect(await use('repo_glob', { pattern: 'src/*.tsx' })).not.toContain('card')
+  })
+})

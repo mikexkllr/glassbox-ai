@@ -42,23 +42,35 @@ async function insideRepo(repoRoot: string, rel: string): Promise<string | null>
 }
 
 function globToRegExp(glob: string): RegExp {
-  // Minimal glob: ** -> any depth, * -> within segment, ? -> one char.
+  // Minimal glob: ** -> any depth, * -> within segment, ? -> one char, {a,b} -> either.
+  // Without a slash it matches by name at any depth, as in ripgrep.
+  if (!glob.includes('/')) glob = '**/' + glob
   let re = ''
+  let braces = 0
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i]
     if (c === '*') {
       if (glob[i + 1] === '*') {
-        re += '.*'
         i++
-        if (glob[i + 1] === '/') i++
+        if (glob[i + 1] === '/') {
+          re += '(?:.*/)?'
+          i++
+        } else re += '.*'
       } else {
         re += '[^/]*'
       }
     } else if (c === '?') re += '[^/]'
+    else if (c === '{' && glob.includes('}', i)) {
+      re += '(?:'
+      braces++
+    } else if (c === '}' && braces > 0) {
+      re += ')'
+      braces--
+    } else if (c === ',' && braces > 0) re += '|'
     else if ('.+^${}()|[]\\'.includes(c)) re += '\\' + c
     else re += c
   }
-  return new RegExp('^' + re + '$')
+  return new RegExp('^' + re + ')'.repeat(braces) + '$')
 }
 
 async function* walk(dir: string, root: string): AsyncGenerator<string> {
