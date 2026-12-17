@@ -1,5 +1,7 @@
 import { app } from 'electron'
 import { simpleGit } from 'simple-git'
+import { execFileSync } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import * as crypto from 'node:crypto'
@@ -86,15 +88,19 @@ export async function ensureWorktree(repoPath: string, feature: string, pinnedSh
   return result
 }
 
-/** Remove every worktree we created this run. Best-effort; call on quit. */
-export async function cleanupWorktrees(): Promise<void> {
+/**
+ * Remove every worktree we created this run. Best-effort; call on quit.
+ * Synchronous on purpose: the app doesn't wait for promises once it is quitting.
+ */
+export function cleanupWorktrees(): void {
   for (const [dest, repoPath] of created) {
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repoPath, stdio: 'ignore', timeout: 10_000, windowsHide: true })
     try {
-      await simpleGit({ baseDir: repoPath }).raw(['worktree', 'remove', '--force', dest])
+      git('worktree', 'remove', '--force', dest)
     } catch {
       try {
-        await fsp.rm(dest, { recursive: true, force: true })
-        await simpleGit({ baseDir: repoPath }).raw(['worktree', 'prune'])
+        rmSync(dest, { recursive: true, force: true })
+        git('worktree', 'prune')
       } catch {
         /* give up quietly */
       }

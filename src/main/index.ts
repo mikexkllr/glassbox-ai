@@ -76,8 +76,9 @@ app.whenReady().then(() => {
   })
 })
 
-app.on('before-quit', () => {
-  void cleanupWorktrees() // remove the feature-branch worktrees we created this run
+// Once the windows are gone, so nobody waits in front of a frozen one.
+app.on('will-quit', () => {
+  cleanupWorktrees() // remove the feature-branch worktrees we created this run
 })
 
 app.on('window-all-closed', () => {
