@@ -22,6 +22,16 @@ describe('text around the lessons', () => {
     expect(missing).toEqual([])
   })
 
+  it('has German for everything the agent reports while it works', () => {
+    const reported = ['src/main/agent/agent.ts', 'src/renderer/store.ts'].flatMap((f) =>
+      [...readFileSync(f, 'utf8').matchAll(/(?:message|status): (?:topicMode \? )?((?:(?:'[^'\n]+…'|`[^`\n]+…`)(?: : )?)+)/g)]
+        .flatMap((m) => [...m[1].matchAll(/'([^'\n]+)'|`([^`\n]+)`/g)])
+        .map((m) => m[1] ?? m[2].replace(/\$\{[^}]+\}/, '{0}'))
+    )
+    expect(reported.length).toBeGreaterThanOrEqual(9)
+    expect(reported.filter((k) => !(k in CHROME_DE))).toEqual([])
+  })
+
   it('keeps every placeholder', () => {
     for (const [en, de] of Object.entries(CHROME_DE)) expect(holes(de), en).toBe(holes(en))
   })

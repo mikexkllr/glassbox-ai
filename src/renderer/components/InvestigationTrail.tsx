@@ -19,7 +19,7 @@ export default function TrailChip({ trail }: { trail: TrailEntry[] }) {
   const uniqueReads = [...new Set(reads)]
   const summary =
     uniqueReads.length > 0
-      ? `read ${uniqueReads.slice(0, 3).map(short).join(', ')}${uniqueReads.length > 3 ? ` +${uniqueReads.length - 3} more` : ''}`
+      ? tr('read {0}', uniqueReads.slice(0, 3).map(short).join(', ') + (uniqueReads.length > 3 ? ` +${uniqueReads.length - 3}` : ''))
       : tr('{0} lookups', trail.length)
 
   return (

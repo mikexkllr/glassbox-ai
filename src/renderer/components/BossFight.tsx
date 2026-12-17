@@ -93,7 +93,7 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
     setPicked(choice)
     if (choice === q.correctIndex) {
       if (sfxOn) play('correct')
-      award(8, { reason: 'hit!', sound: 'crit' })
+      award(8, { reason: tr('hit!'), sound: 'crit' })
       next(1, 0)
     } else {
       if (sfxOn) play('wrong')

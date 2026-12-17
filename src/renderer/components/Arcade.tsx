@@ -152,7 +152,7 @@ function Quests() {
             </div>
             <button
               disabled={!done || claimed}
-              onClick={() => rewardOnce(`quest:${q.id}`, q.reward, { reason: 'quest!', sound: 'levelup', confetti: true })}
+              onClick={() => rewardOnce(`quest:${q.id}`, q.reward, { reason: tr('quest!'), sound: 'levelup', confetti: true })}
               className={cn(
                 'no-drag rounded-lg px-3 py-1.5 text-[12px] font-bold',
                 claimed ? 'text-ink-600' : done ? 'bg-glass-accent2 text-ink-950 hover:brightness-110' : 'bg-ink-800 text-ink-600'

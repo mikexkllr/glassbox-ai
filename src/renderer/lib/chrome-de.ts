@@ -85,5 +85,12 @@ export const CHROME_DE: Record<string, string> = {
   // profile
   Intern: 'Praktikant', 'Script Kiddie': 'Script Kiddie', 'Code Reader': 'Codeleser', 'Diff Diver': 'Diff-Taucher', Reviewer: 'Reviewer', Senior: 'Senior', Architect: 'Architekt', 'Code Whisperer': 'Codeflüsterer', 'Refactor Wizard': 'Refactoring-Zauberer', Legend: 'Legende',
   'First steps': 'Erste Schritte', 'Recon (called the architecture)': 'Aufklärung (Architektur erraten)', 'Quiz Ace': 'Quiz-Ass', 'On fire (x5 combo)': 'In Flammen (5×-Kombo)', 'Big Brain (scored 90+)': 'Superhirn (90+ Punkte)', 'Full Clear': 'Alles geschafft', 'Code Breaker': 'Codeknacker', 'Bug Hunter': 'Bug-Jäger', 'Eagle Eye (cleared a hunt)': 'Adlerauge (Jagd geschafft)', 'Flawless Decode': 'Fehlerfrei geknackt', 'Big Drip': 'Voll im Stil', 'Boss Slain': 'Boss besiegt', 'Code Smith (solved a challenge)': 'Codeschmied (Aufgabe gelöst)', 'Flawless Forge (no hints, 90+)': 'Meisterschmied (ohne Tipps, 90+)', 'Juiced Up (used a power-up)': 'Aufgeladen (Power-up benutzt)', 'Bug Catcher (caught a golden bug)': 'Bug-Fänger (goldenen Bug gefangen)', 'Exterminator (15+ in Bug Blaster 3D)': 'Kammerjäger (15+ in Bug Blaster 3D)',
-  'MEGA CRIT!': 'MEGA-TREFFER!', 'CRIT!': 'GLÜCKSTREFFER!', 'Need {0} more 🪙': 'Noch {0} 🪙 nötig', 'Unlocked {0} 🛍️': '{0} freigeschaltet 🛍️', 'day {0} 🔥': 'Tag {0} 🔥', '{0} {1} active!': '{0} {1} aktiv!'
+  'MEGA CRIT!': 'MEGA-TREFFER!', 'CRIT!': 'GLÜCKSTREFFER!', 'Need {0} more 🪙': 'Noch {0} 🪙 nötig', 'Unlocked {0} 🛍️': '{0} freigeschaltet 🛍️', 'day {0} 🔥': 'Tag {0} 🔥', '{0} {1} active!': '{0} {1} aktiv!',
+  // what the agent is doing (agent.ts and store.ts report it in English)
+  'Starting…': 'Geht los…', 'Scouting the codebase…': 'Erkundet die Codebase…', 'Reading the whole change…': 'Liest die ganze Änderung…',
+  'Checking out the feature branch in an isolated worktree…': 'Holt den Feature-Branch in einen eigenen Worktree…', 'Charting the journey…': 'Plant die Reise…',
+  'Forming the big picture…': 'Macht sich ein Gesamtbild…', 'Investigating "{0}"…': 'Untersucht „{0}“…', 'Drafting your review…': 'Entwirft dein Review…', 'Looking into it…': 'Schaut nach…',
+  'read {0}': 'hat {0} gelesen,', hide: 'ausblenden', 'sequenced!': 'sortiert!', 'matched!': 'zugeordnet!', 'decoded!': 'entschlüsselt!', 'hit!': 'Treffer!', 'quest!': 'Quest!', slots: 'Automat', issues: 'Probleme',
+  'All caught up 🎉 — cards in your deck: {0}. Next review {1}.': 'Alles wiederholt 🎉 — Karten in deinem Stapel: {0}. Nächste Wiederholung {1}.',
+  '📐 Size of the change — {0}': '📐 Größe der Änderung — {0}'
 }

@@ -148,6 +148,15 @@ describe('warm-up and practice', () => {
     expect(buildWarmupLesson(overview, null, t).some((x) => x.id.startsWith('placement/'))).toBe(false)
   })
 
+  it('only talks about a change when there is one', () => {
+    const rounds = { ...overview, archChallenge: { stages: [], questions: [{ facet: 'shape', question: 'What is it?', options: ['A', 'B', 'C'], correctIndex: 0, explanation: 'A.' }] } } as never
+    for (const s of [STRINGS.en, STRINGS.de]) {
+      const intro = (mode: string) => buildWarmupLesson(rounds, { mode, files: [] } as never, s).find((x) => x.id === 'warmup/intro') as { body: string }
+      expect(intro('pr').body).toMatch(/change|Änderung/)
+      expect(intro('topic').body).not.toMatch(/change|Änderung/)
+    }
+  })
+
   it('always ends in the big picture, even with nothing to guess', () => {
     expect(buildWarmupLesson(overview, null, t).map((x) => x.id)).toEqual(['warmup/bigpicture'])
   })
@@ -157,5 +166,23 @@ describe('warm-up and practice', () => {
     expect(build('new').some((x) => x.id === fluentOnly.id)).toBe(false)
     const practice = buildPracticeLesson([fluentOnly.id], overview, { [plan.id]: section }, null, t)
     expect(practice.map((x) => x.id)).toEqual([fluentOnly.id])
+  })
+})
+
+describe('matching words to their meaning', () => {
+  const pairs = (terms: Array<{ term: string; plain: string }>, s: typeof t) => {
+    const sec = { ...section, primer: { ...section.primer, terms } } as never
+    const lesson = buildSectionLesson(plan, sec, [], 0, s, 'new')
+    return (lesson.find((x) => x.id.endsWith('/terms')) as { pairs: Array<{ left: string; right: string }> }).pairs
+  }
+
+  it('hides the word in its own meaning, in the language of the lesson', () => {
+    const terms = [
+      { term: 'Überblick', plain: 'Der Überblick zeigt alles auf einmal.' },
+      { term: '$store', plain: 'In $store liegt der Zustand der App.' },
+      { term: 'Port', plain: 'Ein Port ist die Nummer eines Fensters.' }
+    ]
+    const right = pairs(terms, STRINGS.de).map((p) => p.right)
+    expect(right).toEqual(['Der ___ zeigt alles auf einmal.', 'In ___ liegt der Zustand der App.', 'Ein ___ ist die Nummer eines Fensters.'])
   })
 })

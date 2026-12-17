@@ -179,7 +179,7 @@ function OrderFlow({ sections, onBack }: { sections: WalkthroughSection[]; onBac
       setPlaced(next)
       if (sfxOn) play('tick')
       if (next.length === value.steps.length) {
-        const got = award(30, { x: e.clientX, y: e.clientY, reason: 'sequenced!', sound: 'jackpot', confetti: true })
+        const got = award(30, { x: e.clientX, y: e.clientY, reason: tr('sequenced!'), sound: 'jackpot', confetti: true })
         setTimeout(() => setWon(got), 400)
       }
     } else {
@@ -274,7 +274,7 @@ function MatchUp({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
       setSel(null)
       if (sfxOn) play('correct')
       if (next.size === pairs.length) {
-        const got = award(30, { x: e.clientX, y: e.clientY, reason: 'matched!', sound: 'jackpot', confetti: true })
+        const got = award(30, { x: e.clientX, y: e.clientY, reason: tr('matched!'), sound: 'jackpot', confetti: true })
         setTimeout(() => setWon(got), 400)
       }
     } else {
@@ -384,7 +384,7 @@ function FillBlank({ sections, onBack }: { sections: WalkthroughSection[]; onBac
       const got = award(22, {
         x: 'clientX' in e ? (e as React.MouseEvent).clientX : undefined,
         y: 'clientY' in e ? (e as React.MouseEvent).clientY : undefined,
-        reason: 'decoded!',
+        reason: tr('decoded!'),
         sound: 'jackpot',
         confetti: true
       })
@@ -425,7 +425,7 @@ function FillBlank({ sections, onBack }: { sections: WalkthroughSection[]; onBac
       <div className="mt-2 flex items-center gap-3 text-[11px]">
         {status === 'wrong' && <span className="text-glass-del">{tr('Not it — try again')}</span>}
         <button onClick={() => setReveal((r) => !r)} className="no-drag ml-auto text-ink-600 hover:text-white">
-          {reveal ? 'hide' : tr('peek (no coins)')}
+          {reveal ? tr('hide') : tr('peek (no coins)')}
         </button>
       </div>
     </GameShell>

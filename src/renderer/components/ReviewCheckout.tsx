@@ -105,7 +105,7 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
             {hasFindings && (
               <div className="mb-4 rounded-xl border border-glass-del/30 bg-glass-del/5 p-3">
                 <div className="mb-1.5 text-[12px] font-semibold text-glass-del">
-                  🐛 {findings.length} {tr('issue')}{findings.length === 1 ? '' : 's'} {tr('you flagged — folded into the draft')}
+                  🐛 {findings.length} {findings.length === 1 ? tr('issue') : tr('issues')} {tr('you flagged — folded into the draft')}
                 </div>
                 <ul className="space-y-1">
                   {findings.map((f) => (

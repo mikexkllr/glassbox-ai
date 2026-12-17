@@ -218,7 +218,7 @@ export default function ArchRecon() {
                     <div key={r.key} className="rounded-lg border border-ink-700 bg-ink-900/60 p-3">
                       <div className="text-[12.5px] font-medium text-gray-200">
                         {r.kind === 'scale'
-                          ? `📐 Size of the change — ${r.detail}`
+                          ? tr('📐 Size of the change — {0}', r.detail)
                           : r.kind === 'order'
                             ? r.title
                             : r.q.question}
@@ -571,7 +571,7 @@ function QuizRound({
             >
               <span className="font-bold">{solved ? tr('🏗 That’s the shape. ') : tr('🤔 Not the model. ')}</span>
               {q.explanation}
-              {!solved && <div className="mt-1 text-[12px] text-glass-warm">Try again — pick another answer.</div>}
+              {!solved && <div className="mt-1 text-[12px] text-glass-warm">{tr('Try again — pick another answer.')}</div>}
             </div>
             {solved && <Continue onNext={onNext} />}
           </motion.div>

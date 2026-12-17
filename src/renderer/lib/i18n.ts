@@ -133,6 +133,9 @@ export interface Strings {
   archOrderPlain: string
   facets: Record<ArchFacet, string>
   warmupBody: string
+  warmupBodyTopic: string
+  /** Stands in for a word inside its own description. */
+  masked: string
   scalePrompt: string
   scaleExplanation: (detail: string) => string
   whyLabel: string
@@ -365,6 +368,9 @@ const en: Strings = {
   facets: { shape: 'Shape', data: 'Data', flow: 'Flow', boundary: 'Boundary', risk: 'Risk' },
   warmupBody:
     "You haven't read a line yet — perfect. Call the shape of this change now. Being wrong here is the point: it's exactly what the lessons will fix.",
+  warmupBodyTopic:
+    "You haven't read a line yet — perfect. Guess how this code is built. Being wrong here is the point: it's exactly what the lessons will fix.",
+  masked: 'this',
   scalePrompt: 'How much code does this change touch?',
   scaleExplanation: (detail) => `It touches ${detail}.`,
   whyLabel: 'Why',
@@ -502,7 +508,7 @@ const de: Strings = {
   quitLesson: 'Lektion beenden (Esc)',
   inARow: (n) => `🔥 ${n} richtig in Folge`,
   previousMistake: '↺ Vorheriger Fehler',
-  mistakesToRevisit: (n) => `${n} Fehler kommen nochmal`,
+  mistakesToRevisit: (n) => `${n} Fehler ${n === 1 ? 'kommt' : 'kommen'} nochmal`,
   findEveryPair: 'Finde alle Paare, um weiterzumachen.',
   comesBackLater: 'Diese Frage kommt vor Ende der Lektion nochmal.',
   waitsInPractice: 'Genug davon für heute — sie wartet in der Übung auf dich.',
@@ -604,6 +610,9 @@ const de: Strings = {
   facets: { shape: 'Aufbau', data: 'Daten', flow: 'Ablauf', boundary: 'Zuständigkeit', risk: 'Risiko' },
   warmupBody:
     'Du hast noch keine Zeile gelesen — perfekt. Schätze jetzt, wie diese Änderung aussieht. Falsch zu liegen ist genau der Punkt: das ist es, was die Lektionen gerade ziehen.',
+  warmupBodyTopic:
+    'Du hast noch keine Zeile gelesen — perfekt. Rate jetzt, wie dieser Code aufgebaut ist. Falsch zu liegen ist genau der Punkt: das ist es, was die Lektionen gerade ziehen.',
+  masked: '___',
   scalePrompt: 'Wie viel Code berührt diese Änderung?',
   scaleExplanation: (detail) => `Sie berührt ${detail}.`,
   whyLabel: 'Warum',
@@ -641,7 +650,7 @@ const de: Strings = {
   dailyGoal: '⚡ Tagesziel',
   xpOf: (a, b) => `${a}/${b} XP`,
   practiceTitle: '🎯 Üben',
-  practiceOpen: (n) => `${n} Frage${n === 1 ? '' : 'n'} lagen falsch. Hol sie dir, damit sie sitzen.`,
+  practiceOpen: (n) => (n === 1 ? '1 Frage lag falsch. Hol sie dir, damit sie sitzt.' : `${n} Fragen lagen falsch. Hol sie dir, damit sie sitzen.`),
   practiceNone: 'Fragen, die du verhaust, landen hier für den zweiten Versuch.',
   practiceBtn: 'Fehler üben',
   verdictTitle: '🏁 Dein Fazit',

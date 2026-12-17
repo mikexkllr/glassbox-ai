@@ -239,6 +239,8 @@ export default function LessonPlayer({
     setFb({ tone: 'wrong', title: t.notQuite, answer, explanation: explanationOf(ex), letGo })
   }
 
+  const rightAnswer = (x: Exercise) => (x.kind === 'tapline' ? t.linesLabel(x.answer, x.answer) : grade(x, null).answer)
+
   const check = async () => {
     if (!ex || locked) return
     if (ex.kind === 'explain') {
@@ -266,8 +268,7 @@ export default function LessonPlayer({
       return
     }
     if (!isGraded(ex)) return next()
-    const g = grade(ex, response)
-    resolveGraded(g.correct, g.answer)
+    resolveGraded(grade(ex, response).correct, rightAnswer(ex))
   }
 
   /** "Can't tell — show me": an honest miss. Counts as wrong and comes back later. */
@@ -280,7 +281,7 @@ export default function LessonPlayer({
       return
     }
     setResponse(null)
-    resolveGraded(false, grade(ex, null).answer)
+    resolveGraded(false, rightAnswer(ex))
   }
 
   /** Continue: the next stop of an unfolding screen, or the next screen. */
@@ -471,7 +472,7 @@ export default function LessonPlayer({
             <div className="mx-auto max-w-[720px] px-6 pb-10 pt-8">
               {!queue ? (
                 <Preparing
-                  title={plan?.title ?? 'Practice'}
+                  title={plan?.title ?? t.practiceTitle}
                   teaser={plan?.teaser}
                   index={planIdx}
                   scope={plan?.id}

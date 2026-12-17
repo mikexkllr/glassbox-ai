@@ -94,7 +94,7 @@ export default function Review() {
   if (!run) {
     if (due.length === 0) {
       const soonest = Math.min(...allCards.map((c) => srs[c.key]?.due ?? Date.now()))
-      return <Empty text={`All caught up 🎉 — ${allCards.length} card${allCards.length === 1 ? '' : 's'} in your deck. Next review ${fromNow(soonest)}.`} />
+      return <Empty text={tr('All caught up 🎉 — cards in your deck: {0}. Next review {1}.', allCards.length, fromNow(soonest))} />
     }
     return (
       <div className="py-6 text-center">
