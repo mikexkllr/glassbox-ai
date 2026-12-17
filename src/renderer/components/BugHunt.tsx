@@ -66,6 +66,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
   const [note, setNote] = useState('')
   const [severity, setSeverity] = useState<FindingSeverity>('bug')
   const [busy, setBusy] = useState(false)
+  const [noVerdict, setNoVerdict] = useState('')
   const [result, setResult] = useState<FlagResult | null>(null)
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
 
@@ -100,6 +101,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
 
   const clickLine = (file: string, ln: number, shift: boolean) => {
     setResult(null)
+    setNoVerdict('')
     setSel((cur) => (shift && cur && cur.file === file ? { file, a: cur.a, b: ln } : { file, a: ln, b: ln }))
   }
 
@@ -145,6 +147,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
       return
     }
     setBusy(true)
+    setNoVerdict('')
     try {
       const a = await window.glassbox.assessFinding(diff, { file: sel.file, startLine: start, endLine: end }, note.trim())
       const id = crypto.randomUUID()
@@ -161,7 +164,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
       })
       const payout = Math.max(2, Math.round((a.score / 100) * 22))
       rewardOnce(`hunt:freeform:${id}`, payout, {
-        reason: a.score >= 60 ? tr('sharp eye 👁️') : 'logged',
+        reason: a.score >= 60 ? tr('sharp eye 👁️') : tr('logged'),
         sound: a.score >= 60 ? 'coin' : 'tick'
       })
       if (a.score >= 50) unlock('bug_hunter')
@@ -169,7 +172,8 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
       setSel(null)
       setNote('')
     } catch (e) {
-      pushFx({ kind: 'toast', text: tr("Couldn't reach the reviewer: {0}", explainError(e, strings())), tone: 'bad' })
+      // The flag and the note stay as they are, to send again.
+      setNoVerdict(tr('No verdict this time. {0}', explainError(e, strings())))
     }
     setBusy(false)
   }
@@ -338,6 +342,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
                       <span>{tr('selected — shift-click to extend the range')}</span>
                       <button onClick={() => setSel(null)} className="no-drag ml-auto text-ink-600 hover:text-white">{tr('clear')}</button>
                     </div>
+                    {noVerdict && <p className="text-[12.5px] text-glass-warm">{noVerdict}</p>}
                     <div className="flex items-center gap-2">
                       <div className="flex gap-1">
                         {(Object.keys(SEV) as FindingSeverity[]).map((k) => (

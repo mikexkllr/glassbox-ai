@@ -488,7 +488,7 @@ Read the actual code around there with the repo_* tools. Decide, honestly, wheth
   const res: any = await agent.invoke({ messages: [{ role: 'user', content: prompt }] }, { recursionLimit: 28 })
   emit({ kind: 'done', scope })
   if (!captured) {
-    return { score: 40, verdict: 'Noted.', reasoning: extractText(res.messages).slice(0, 200), severity: 'question' }
+    throw new Error(`The model did not submit a verdict. It said:\n${extractText(res.messages).slice(0, 500)}`)
   }
   return captured as FindingAssessment
 }
