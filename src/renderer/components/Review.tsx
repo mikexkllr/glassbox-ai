@@ -103,7 +103,7 @@ export default function Review() {
         <div className="text-[48px]">🔁</div>
         <div className="mt-1 text-[28px] font-black text-glass-accent2">{due.length} {tr('due')}</div>
         <div className="mb-5 text-[12px] text-ink-600">
-          {allCards.length} {tr('card')}{allCards.length === 1 ? '' : 's'} {tr('in your deck · spaced repetition makes it stick')}
+          {allCards.length} {allCards.length === 1 ? tr('card') : tr('cards')} {tr('in your deck · spaced repetition makes it stick')}
         </div>
         <button
           onClick={() => { setRun(shuffle(due)); setIdx(0); setPicked(null); setRight(0) }}

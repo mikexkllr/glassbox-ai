@@ -508,7 +508,7 @@ function QuizRound({
         <span className="rounded-md bg-glass-accent2/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-glass-accent2">
           {facet.emoji} {tr(facet.label)}
         </span>
-        <span className="text-[11px] text-ink-600">+{REWARD_ARCH_FIRST}🪙 first try</span>
+        <span className="text-[11px] text-ink-600">+{REWARD_ARCH_FIRST}{tr('🪙 first try')}</span>
       </div>
       <p className="text-[14px] font-medium text-gray-100">{q.question}</p>
 
