@@ -407,6 +407,10 @@ back as agent events on scope `tutor:<id>`.
 model output, grading, tutor prompt rules, streak dates. CI runs it before building, and the release
 job won't build without it. Components and real model output are not covered.
 
+`npm run smoke` starts the built app and passes once the first screen is drawn. CI and the release run
+it on macOS, Windows and Linux, because a dependency that cannot load in Electron passes every other
+check and then crashes on launch.
+
 ## 11. Shipping it — signing, and why mac updates hang off that
 
 `.github/workflows/release.yml` builds all three platforms on every push to `main`,

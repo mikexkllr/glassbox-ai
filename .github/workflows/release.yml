@@ -85,6 +85,15 @@ jobs:
       - name: Build renderer + main
         run: npm run build
 
+      # Really start the app: a dependency that cannot load in Electron passes
+      # every other check and then crashes on launch.
+      - name: Start the app
+        if: runner.os != 'Linux'
+        run: npm run smoke
+      - name: Start the app (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke -- --no-sandbox
+
       # electron-builder 25.1.8 cannot do this itself: it creates its throwaway
       # keychain with a random password, then calls `set-key-partition-list -k`
       # with the *.p12* password instead, and the step dies with

@@ -14,8 +14,12 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck, test & build
-    runs-on: ubuntu-latest
+    name: Typecheck, test, build & start (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,3 +32,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Really start the app: a dependency that cannot load in Electron passes
+      # every other check and then crashes on launch.
+      - name: Start the app
+        if: runner.os != 'Linux'
+        run: npm run smoke
+      - name: Start the app (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke -- --no-sandbox
