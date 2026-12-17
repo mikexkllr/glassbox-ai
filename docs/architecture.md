@@ -319,7 +319,8 @@ vaults and chests now reset with the sections.
 - **The 43 components.** Keeping `rewarded` as a same-shaped derived view meant zero
   call-site churn.
 - **Coins, XP, level, streak, achievements, cosmetics, SRS deck, speedrun bests.**
-  Account-level by design.
+  Account-level by design. The deck's schedules are filed per walkthrough, though: card ids like
+  `sec-auth:q1` repeat from one course to the next.
 - **Per-user profiles.** Still one profile per machine — the scope added here is per
   walkthrough, not per person. That remains open.
 

@@ -21,6 +21,8 @@ function shuffle<T>(arr: T[]): T[] {
   return a
 }
 
+const NO_CARDS: Record<string, never> = {}
+
 function fromNow(ts: number): string {
   const ms = ts - Date.now()
   if (ms <= 0) return tr('now')
@@ -37,7 +39,7 @@ export default function Review() {
   const sectionsMap = useStore((s) => s.sections)
   const overview = useStore((s) => s.overview)
   const rewarded = useGame((s) => s.rewarded)
-  const srs = useGame((s) => s.srs)
+  const srs = useGame((s) => s.srs[s.scope]) ?? NO_CARDS
   const reviewCard = useGame((s) => s.reviewCard)
   const award = useGame((s) => s.award)
   const sfxOn = useGame((s) => s.sfxOn)

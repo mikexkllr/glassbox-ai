@@ -88,6 +88,13 @@ interface AwardOpts {
   confetti?: boolean
 }
 
+/** When a review card comes back, and how well it sticks. */
+interface CardSchedule {
+  due: number
+  ease: number
+  reps: number
+}
+
 interface GameState {
   coins: number
   xp: number
@@ -115,8 +122,9 @@ interface GameState {
   owned: string[]
   equipped: Record<CosmeticSlot, string>
 
-  // spaced repetition (the review deck): card key -> schedule
-  srs: Record<string, { due: number; ease: number; reps: number }>
+  // spaced repetition (the review deck): scope key -> card key -> schedule.
+  // Card keys ("sec-auth:q1") repeat from course to course.
+  srs: Record<string, Record<string, CardSchedule>>
 
   // speedrun personal bests: key -> fastest time in ms (lower is better)
   bestTimes: Record<string, number>
@@ -221,6 +229,28 @@ const isGlobalKey = (key: string): boolean => GLOBAL_PREFIXES.some((p) => key.st
 
 /** Bucket for pre-scoping progress: still counts for stats/quests, applies to no walkthrough. */
 const LEGACY_SCOPE = '__legacy__'
+
+/**
+ * Review cards used to be filed without their course. Each goes to the courses
+ * that had solved its question, schedule and all; one that none claims stays in
+ * the legacy bucket. Nothing is dropped, and a filed profile passes unchanged.
+ */
+function cardsByCourse(
+  saved: Record<string, CardSchedule | Record<string, CardSchedule>>,
+  progress: Record<string, Record<string, true>>
+): Record<string, Record<string, CardSchedule>> {
+  const out: Record<string, Record<string, CardSchedule>> = {}
+  const loose: Array<[string, CardSchedule]> = []
+  for (const [key, value] of Object.entries(saved)) {
+    if (typeof value.due === 'number') loose.push([key, value as CardSchedule])
+    else out[key] = value as Record<string, CardSchedule>
+  }
+  for (const [card, schedule] of loose) {
+    const courses = Object.keys(progress).filter((scope) => progress[scope][`quizsolved:${card}`])
+    for (const scope of courses.length ? courses : [LEGACY_SCOPE]) out[scope] = { [card]: schedule, ...out[scope] }
+  }
+  return out
+}
 
 const viewOf = (
   globalRewarded: Record<string, true>,
@@ -328,7 +358,7 @@ export const useGame = create<GameState>((set, get) => {
 
     owned: saved.owned ?? [],
     equipped: { ...DEFAULT_EQUIPPED, ...(saved.equipped ?? {}) },
-    srs: saved.srs ?? {},
+    srs: cardsByCourse(saved.srs ?? {}, initialProgress),
     bestTimes: saved.bestTimes ?? {},
 
     streak: saved.streak ?? 0,
@@ -465,8 +495,9 @@ export const useGame = create<GameState>((set, get) => {
     // a miss resets the card to ~10 minutes so it comes back this session.
     reviewCard: (key, correct) => {
       const now = Date.now()
-      const cur = get().srs[key] ?? { due: now, ease: 2.3, reps: 0 }
-      let next: { due: number; ease: number; reps: number }
+      const { scope } = get()
+      const cur = get().srs[scope]?.[key] ?? { due: now, ease: 2.3, reps: 0 }
+      let next: CardSchedule
       if (correct) {
         const reps = cur.reps + 1
         const ease = Math.min(2.8, cur.ease + 0.1)
@@ -475,14 +506,14 @@ export const useGame = create<GameState>((set, get) => {
       } else {
         next = { due: now + 10 * 60_000, ease: Math.max(1.3, cur.ease - 0.2), reps: 0 }
       }
-      set((s) => ({ srs: { ...s.srs, [key]: next } }))
+      set((s) => ({ srs: { ...s.srs, [scope]: { ...s.srs[scope], [key]: next } } }))
       persist()
     },
 
     // A card with no schedule yet counts as due (never reviewed).
     dueCount: (keys) => {
       const now = Date.now()
-      const srs = get().srs
+      const srs = get().srs[get().scope] ?? {}
       return keys.filter((k) => !srs[k] || srs[k].due <= now).length
     },
 
