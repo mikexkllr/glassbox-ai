@@ -542,6 +542,7 @@ export function MatchEx({
               key={i}
               type="button"
               onClick={() => pick('l', i)}
+              disabled={locked || matched.includes(i)}
               animate={stateOf('l', i) === 'wrong' ? { x: [0, -6, 6, -3, 3, 0] } : {}}
               className={cn(
                 tileClass(stateOf('l', i)),
@@ -559,6 +560,7 @@ export function MatchEx({
               key={i}
               type="button"
               onClick={() => pick('r', i)}
+              disabled={locked || matched.includes(i)}
               animate={stateOf('r', i) === 'wrong' ? { x: [0, -6, 6, -3, 3, 0] } : {}}
               className={cn(
                 tileClass(stateOf('r', i)),

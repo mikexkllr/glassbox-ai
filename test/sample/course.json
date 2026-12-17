@@ -1,0 +1,634 @@
+{
+ "topic": "How does this codebase work, from start to finish?",
+ "overview": {
+  "title": "Inside Door: A Minimal Session-Based Login Service",
+  "whatGist": "Door exchanges an email and password for a random session token stored in memory, then checks that token on incoming requests to identify the user or reject the call.",
+  "whatDeep": "Door is a three-file TypeScript library that implements stateful token authentication without external frameworks. When a caller signs in via login(email, password) in src/auth.ts, the service looks up the user by lowercased email in src/store.ts, hashes the candidate password with Node's built-in SHA-256, and compares hashes. On a match, it generates 16 random bytes as a hex token, stores the token-to-user-ID mapping in an in-memory Map, and returns the token. When a request arrives later, requireLogin(req, next, reject) in src/middleware.ts extracts the Bearer token from req.headers.authorization, looks up the owning user ID in the same store, attaches req.userId, and calls next()—or stops the request with reject(401) for a missing header and reject(403) for an unrecognized token.",
+  "why": "Splitting the service into an issuer (auth.ts), a verifier (middleware.ts), and a backing store (store.ts) keeps password handling separate from request guarding: route handlers never touch passwords or tokens directly, and both halves share only a tiny lookup interface over user records and active sessions.",
+  "highlights": [
+   "The entire codebase is three small TypeScript files (~56 lines total) split cleanly into credential checking (src/auth.ts), request gating (src/middleware.ts), and in-memory state (src/store.ts).",
+   "auth.ts hashes the incoming password with SHA-256, compares it to the stored hash, and mints a 32-character hex token from 16 cryptographically random bytes.",
+   "middleware.ts enforces authentication via callback continuation (next and reject), returning HTTP 401 when the Authorization header is missing and HTTP 403 when the Bearer token is unknown, or attaching req.userId on success.",
+   "store.ts decouples token issuance from token verification by keeping users in an array and active sessions in a Map<string, number> from token string to user ID.",
+   "Because Door is a minimal skeleton, it leaves several production gaps visible: users starts empty with no registration API, sessions never expire or persist across restarts, and unsalted SHA-256 is too fast for real password storage."
+  ],
+  "primer": {
+   "idea": "Door is a small sign-in service that checks a person's email and password, hands back a temporary secret pass, and checks that pass on future requests before letting them through.",
+   "analogy": "It works like a museum coat check: show your ID once at the counter to receive a numbered paper ticket, then hand over that ticket later so the attendant knows who you are without checking your ID again.",
+   "terms": [
+    {
+     "term": "hash",
+     "plain": "A one-way fingerprint of a piece of text, used so the program can check whether a password matches without storing the real password."
+    },
+    {
+     "term": "session token",
+     "plain": "A random secret string given to a user after signing in, sent back on later requests to prove they already signed in."
+    },
+    {
+     "term": "middleware",
+     "plain": "A gatekeeper function that runs before the main logic of a request, deciding whether to let it proceed or turn it away."
+    },
+    {
+     "term": "Authorization header",
+     "plain": "A metadata line on a web request where the caller places their session token after the word 'Bearer'."
+    }
+   ]
+  },
+  "diagram": {
+   "caption": "A caller exchanges an email and password for a random session token, then presents that token to pass the request guard.",
+   "nodes": [
+    {
+     "id": "caller",
+     "label": "Caller",
+     "icon": "🧑",
+     "plain": "The person or client app signing in and making protected requests."
+    },
+    {
+     "id": "login",
+     "label": "Login Desk",
+     "icon": "🔑",
+     "plain": "Checks the submitted email and password and issues a fresh random token."
+    },
+    {
+     "id": "store",
+     "label": "Memory Store",
+     "icon": "📒",
+     "plain": "Holds the list of user accounts and remembers which token belongs to which user ID."
+    },
+    {
+     "id": "guard",
+     "label": "Request Guard",
+     "icon": "🛡️",
+     "plain": "Inspects incoming requests for a valid token before letting them continue."
+    }
+   ],
+   "steps": [
+    {
+     "from": "caller",
+     "to": "login",
+     "label": "Submits email and password to sign in"
+    },
+    {
+     "from": "login",
+     "to": "store",
+     "label": "Finds the user record and saves a new random token"
+    },
+    {
+     "from": "login",
+     "to": "caller",
+     "label": "Returns the new session token string"
+    },
+    {
+     "from": "caller",
+     "to": "guard",
+     "label": "Sends a request with the token in its header"
+    },
+    {
+     "from": "guard",
+     "to": "store",
+     "label": "Asks which user ID owns that token"
+    },
+    {
+     "from": "store",
+     "to": "guard",
+     "label": "Returns the matching user ID so the request proceeds"
+    }
+   ]
+  },
+  "archChallenge": {
+   "flowLabel": "Signing in once and making one protected request",
+   "stages": [
+    "login asks findUser for the account matching the lowercased email and compares SHA-256 password hashes",
+    "login generates 16 random bytes as a hex token, records token -> userId via saveSession, and returns the token",
+    "requireLogin checks the Authorization header on an incoming request, rejecting with 401 if absent",
+    "requireLogin strips 'Bearer ' from the header and queries userIdFor in the store",
+    "requireLogin rejects unknown tokens with 403, or attaches req.userId and calls next()"
+   ],
+   "questions": [
+    {
+     "id": "q-token-shape",
+     "facet": "data",
+     "question": "What does a session token in Door hold, and how does the service know which user owns it?",
+     "options": [
+      "An encrypted JSON payload holding the user ID and expiry time, verified with a secret key",
+      "Sixteen random bytes encoded as hex with no embedded data, mapped to a user ID in an in-memory Map",
+      "A SHA-256 hash of the email and password hash that gets recomputed on every request",
+      "A numeric row ID pointing to a sessions table stored on disk"
+     ],
+     "correctIndex": 1,
+     "explanation": "Door uses opaque stateful tokens: login generates 16 random bytes encoded as hex and saves the token-to-userId mapping in an in-memory Map inside src/store.ts. The token string carries no user information of its own."
+    },
+    {
+     "id": "q-module-wiring",
+     "facet": "boundary",
+     "question": "How do the three modules (auth.ts, middleware.ts, and store.ts) depend on one another?",
+     "options": [
+      "middleware.ts imports auth.ts to validate tokens, and auth.ts imports store.ts for user lookups",
+      "Both auth.ts and middleware.ts depend inward on store.ts and never import each other",
+      "store.ts imports password hashing from auth.ts before storing user records",
+      "A central index.ts router passes user lists and session maps into each module at startup"
+     ],
+     "correctIndex": 1,
+     "explanation": "auth.ts issues sessions using findUser and saveSession, while middleware.ts verifies them using userIdFor. Neither module imports the other; store.ts sits underneath both as the single owner of shared state."
+    },
+    {
+     "id": "q-rejection-codes",
+     "facet": "flow",
+     "question": "How does the request guard respond to a missing Authorization header versus an unknown session token?",
+     "options": [
+      "Both cases call reject(401) without distinguishing why verification failed",
+      "A missing header calls reject(401), while an unrecognized token calls reject(403)",
+      "Both cases call next() with req.userId left undefined for downstream handlers to check",
+      "A missing header throws an error, while an unrecognized token calls reject(401)"
+     ],
+     "correctIndex": 1,
+     "explanation": "requireLogin checks req.headers.authorization first and calls reject(401) when absent. If a header is present, it strips 'Bearer ' and calls userIdFor(token), calling reject(403) when the token is not found in the sessions Map."
+    },
+    {
+     "id": "q-state-lifecycle",
+     "facet": "risk",
+     "question": "What happens to user accounts and active sessions over time or across a process restart?",
+     "options": [
+      "Sessions survive restarts in a local file, and a timer purges tokens older than one day",
+      "All state lives in volatile module memory with no persistence, no user creation API, and no token expiry or logout",
+      "Logging in a second time replaces the user's previous token so only one session stays active per user",
+      "Tokens remain valid across server restarts because verification only checks a cryptographic signature"
+     ],
+     "correctIndex": 1,
+     "explanation": "src/store.ts keeps users in an unexported empty array and sessions in an in-memory Map. There is no disk storage, no function to add users yet, and no expiration or logout to remove old tokens."
+    }
+   ]
+  },
+  "sections": [
+   {
+    "id": "sec-middleware",
+    "title": "Guarding Requests at the Door",
+    "teaser": "How requireLogin reads the Authorization header, blocks bad requests with 401 or 403, and stamps req.userId.",
+    "files": [
+     "src/middleware.ts"
+    ]
+   },
+   {
+    "id": "sec-login",
+    "title": "Signing In and Issuing a Pass",
+    "teaser": "What Door is for, and how login verifies a password and mints a random session token.",
+    "files": [
+     "README.md",
+     "src/auth.ts"
+    ]
+   },
+   {
+    "id": "sec-store",
+    "title": "The Shared In-Memory Store",
+    "teaser": "How the shared in-memory user list and session map connect login issuance to request verification.",
+    "files": [
+     "src/store.ts"
+    ]
+   },
+   {
+    "id": "sec-sharp-edges",
+    "title": "Trade-Offs and Production Gaps",
+    "teaser": "Where this minimal design stops short of production: empty user seeding, immortal sessions, unsalted SHA-256, and header parsing quirks.",
+    "files": [
+     "src/store.ts",
+     "src/auth.ts",
+     "src/middleware.ts"
+    ]
+   }
+  ]
+ },
+ "section": {
+  "id": "sec-middleware",
+  "title": "Guarding Requests at the Door",
+  "plainSummaryGist": "`requireLogin` acts as the front-door guard for protected routes, rejecting missing tokens with 401 and unknown tokens with 403 while stamping the verified `userId` onto valid requests.",
+  "plainSummaryDeep": "Once a user logs in and receives a random session token, every protected request passes through `requireLogin` in `src/middleware.ts`. This function checks `req.headers.authorization`: if the header is missing or empty, it stops immediately with status `401`; otherwise it strips the `'Bearer '` prefix and asks `userIdFor` in `src/store.ts` which user owns that token. If no active session matches, it stops with status `403`. When a matching user ID comes back, `requireLogin` stamps `req.userId` directly onto the request object and calls `next()` so downstream code knows exactly who is making the call.",
+  "primer": {
+   "idea": "Logging in gives a visitor a temporary pass, and a guard at the entrance checks that pass on every later visit before letting the request reach protected features. If the pass is valid, the guard writes the visitor's account number directly onto the request so nothing inside has to look it up again.",
+   "analogy": "Think of a concert venue doorman who turns you away if you show up with bare wrists, checks your wristband number against the guest ledger, and stamps your hand before waving you inside.",
+   "terms": [
+    {
+     "term": "Middleware",
+     "plain": "A checkpoint function that inspects an incoming request before the main action is allowed to run."
+    },
+    {
+     "term": "Authorization header",
+     "plain": "An extra label attached to a web request where a client sends credentials or metadata alongside its main message."
+    },
+    {
+     "term": "Bearer token",
+     "plain": "A convention where the credential text starts with the word \"Bearer \" followed by a secret pass string, meaning \"grant access to whoever bears this token.\""
+    },
+    {
+     "term": "401 and 403 status codes",
+     "plain": "Three-digit error numbers used on the web: 401 means \"you did not present credentials\" and 403 means \"access is refused.\""
+    }
+   ]
+  },
+  "diagram": {
+   "caption": "How the gatekeeper checks a visitor's pass against active sessions before opening the door.",
+   "nodes": [
+    {
+     "id": "visitor",
+     "label": "Incoming Visitor",
+     "icon": "🚪",
+     "plain": "A request arriving from outside that wants to reach a protected action."
+    },
+    {
+     "id": "guard",
+     "label": "Doorman",
+     "icon": "🛡️",
+     "plain": "Inspects the pass at the entrance and blocks anyone without a valid session."
+    },
+    {
+     "id": "ledger",
+     "label": "Session List",
+     "icon": "📋",
+     "plain": "Remembers every active pass issued at login and which person owns it."
+    },
+    {
+     "id": "room",
+     "label": "Protected Room",
+     "icon": "✅",
+     "plain": "The inner action that runs once the visitor's identity has been stamped."
+    }
+   ],
+   "steps": [
+    {
+     "from": "visitor",
+     "to": "guard",
+     "label": "Arrives carrying an authorization pass"
+    },
+    {
+     "from": "guard",
+     "to": "ledger",
+     "label": "Asks who owns this pass"
+    },
+    {
+     "from": "ledger",
+     "to": "guard",
+     "label": "Returns the matching owner number"
+    },
+    {
+     "from": "guard",
+     "to": "room",
+     "label": "Stamps owner number and waves visitor inside"
+    }
+   ]
+  },
+  "whatIf": {
+   "file": "src/middleware.ts",
+   "startLine": 8,
+   "endLine": 16,
+   "question": "What happens as different Authorization headers hit requireLogin?",
+   "cases": [
+    {
+     "input": "req.headers = {}",
+     "lines": [
+      8,
+      9,
+      10
+     ],
+     "result": "Calls reject(401) and stops immediately.",
+     "why": "Line 9 reads undefined for authorization, so !header on line 10 is true and returns reject(401) before any token parsing happens."
+    },
+    {
+     "input": "req.headers = { authorization: \"Bearer unknown99\" }",
+     "lines": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ],
+     "result": "Calls reject(403); req.userId remains unset.",
+     "why": "Line 10 passes because the header exists, line 11 extracts \"unknown99\", and line 12 gets undefined from the store, triggering reject(403) on line 13."
+    },
+    {
+     "input": "req.headers = { authorization: \"Bearer 4a9c2f10\" } (active for user 42)",
+     "lines": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+     ],
+     "result": "Sets req.userId = 42 and calls next().",
+     "why": "Both guard checks on lines 10 and 13 pass, letting line 14 attach userId 42 to req and line 15 hand off to next()."
+    }
+   ]
+  },
+  "files": [
+   "src/middleware.ts"
+  ],
+  "chunks": [
+   {
+    "id": "chunk-1",
+    "title": "1. Shaping the Incoming Request",
+    "file": "src/middleware.ts",
+    "startLine": 1,
+    "endLine": 6,
+    "changeKind": "context",
+    "gist": "Imports the session lookup helper and defines the Request shape with headers and an optional userId slot.",
+    "story": {
+     "what": "Pulls `userIdFor` from `./store` and declares the `Request` interface containing a `headers` map and an optional `userId` property.",
+     "fits": "Sets up the contract between incoming HTTP-like requests and protected handlers: headers go in, and a verified `userId` gets attached on the way through.",
+     "calledBy": "Used as the parameter type of `requireLogin` on line 8; imports `userIdFor` from `src/store.ts`.",
+     "gotcha": "`Request` is not exported from `src/middleware.ts`, so external callers rely on TypeScript structural typing — passing any object with a compatible `headers` dictionary works."
+    },
+    "check": {
+     "question": "Why does userId have a question mark after its name?",
+     "options": [
+      "A request arrives without a user ID at first",
+      "The user ID might be text instead of a number",
+      "Only administrators are given a user ID"
+     ],
+     "correctIndex": 0,
+     "explanation": "Before the guard runs, nobody knows who sent the request, so userId starts empty and is filled in only after the token checks out."
+    },
+    "mini": {
+     "caption": "An envelope arriving with text labels and blank space for an owner stamp.",
+     "code": "interface Envelope {\n  labels: Record<string, string | undefined>\n  ownerId?: number\n}"
+    },
+    "read": [
+     {
+      "startLine": 1,
+      "endLine": 1,
+      "plain": "Brings in the lookup function from the session store so this file can check which user owns a token.",
+      "syntax": "`import { name } from './file'` pulls in something exported by another file so you can call it here."
+     },
+     {
+      "startLine": 3,
+      "endLine": 4,
+      "plain": "Describes an incoming request as an object carrying a dictionary of text headers, where any header might be missing.",
+      "syntax": "`interface` defines the expected shape of an object, and `Record<K, V>` means a dictionary mapping keys of type `K` to values of type `V`."
+     },
+     {
+      "startLine": 5,
+      "endLine": 6,
+      "plain": "Reserves an optional numeric slot on the request where the verified user ID will be written later.",
+      "syntax": "The `?` in `userId?: number` marks the field as optional — an object is valid even before this property is set."
+     }
+    ]
+   },
+   {
+    "id": "chunk-2",
+    "title": "2. Enforcing Login with requireLogin",
+    "file": "src/middleware.ts",
+    "startLine": 8,
+    "endLine": 16,
+    "changeKind": "context",
+    "gist": "Validates the Bearer token from the authorization header, rejects missing or unknown credentials, or stamps req.userId and calls next().",
+    "story": {
+     "what": "Extracts the `Bearer` token from `req.headers.authorization`, resolves it via `userIdFor`, calls `reject(401)` or `reject(403)` on failure, and otherwise mutates `req.userId` before calling `next()`.",
+     "fits": "Connects `login()` in `src/auth.ts` to protected actions: `login()` mints a random hex token and stores `token -> userId` in `src/store.ts`, and `requireLogin` reverses that lookup on every subsequent request.",
+     "calledBy": "Exported for any protected route dispatcher to run before its business logic; calls `userIdFor` in `src/store.ts` (line 18).",
+     "gotcha": "`return reject(401)` uses `return` even though `reject` returns nothing (`void`); the `return` keyword is crucial because omitting it would let execution fall through to `header.replace(...)` and crash on `undefined`."
+    },
+    "check": {
+     "question": "What happens when an authorization header holds an unknown token?",
+     "options": [
+      "It rejects with 401 right away",
+      "It rejects with 403 and never calls next",
+      "It calls next with an empty userId"
+     ],
+     "correctIndex": 1,
+     "explanation": "Because the header is present, line 10 passes; userIdFor then returns undefined for the unknown token, so line 13 stops with reject(403) before next() can run."
+    },
+    "mini": {
+     "caption": "A gatekeeper that turns away bad passes early and stamps valid visitors before opening the door.",
+     "code": "function guard(visitor, goInside, turnAway) {\n  if (!visitor.pass) return turnAway(401)\n  const owner = lookupOwner(visitor.pass)\n  if (owner === undefined) return turnAway(403)\n  visitor.owner = owner\n  goInside()\n}"
+    },
+    "read": [
+     {
+      "startLine": 8,
+      "endLine": 8,
+      "plain": "Declares the gatekeeper function, accepting the request along with two callbacks: `next` to continue and `reject` to stop with an error code.",
+      "syntax": "`() => void` and `(code: number) => void` describe functions passed in as arguments that return no value (`void`)."
+     },
+     {
+      "startLine": 9,
+      "endLine": 10,
+      "plain": "Reads the `authorization` header and immediately turns the caller away with code 401 if that header is missing or empty.",
+      "syntax": "`!header` evaluates to `true` when `header` is `undefined` or an empty string `\"\"`, triggering the early `return`."
+     },
+     {
+      "startLine": 11,
+      "endLine": 11,
+      "plain": "Removes the `'Bearer '` prefix from the header text to isolate the raw session token issued at login.",
+      "syntax": "`.replace('Bearer ', '')` searches the text for `'Bearer '` and replaces its first match with empty text `''`."
+     },
+     {
+      "startLine": 12,
+      "endLine": 13,
+      "plain": "Asks the session store who owns the token; if no active session matches, stops and refuses entry with code 403.",
+      "syntax": "`===` tests strict equality without converting types, checking specifically whether `userId` came back `undefined`."
+     },
+     {
+      "startLine": 14,
+      "endLine": 16,
+      "plain": "Stamps the verified user ID onto the request object and invokes `next()` so the protected route handler can run."
+     }
+    ]
+   }
+  ],
+  "inlineExplanations": [
+   {
+    "symbol": "userIdFor",
+    "file": "src/middleware.ts",
+    "line": 1,
+    "kind": "import",
+    "gist": "Looks up which user ID owns a session token, or returns `undefined`.",
+    "deep": "Imported from `src/store.ts` (line 18), where it queries `sessions.get(token)` against the in-memory `Map<string, number>` populated during `login()`."
+   },
+   {
+    "symbol": "Record",
+    "file": "src/middleware.ts",
+    "line": 4,
+    "kind": "type",
+    "gist": "TypeScript helper describing a string-keyed dictionary of header values.",
+    "deep": "`Record<string, string | undefined>` tells TypeScript that any header lookup like `req.headers.authorization` might produce `undefined` when the client omitted that header."
+   },
+   {
+    "symbol": "userId",
+    "file": "src/middleware.ts",
+    "line": 5,
+    "kind": "other",
+    "gist": "Optional slot on the request where the authenticated user's ID gets stored.",
+    "deep": "Starts absent on a raw incoming request; line 14 mutates `req.userId` so downstream handlers know who sent the request without querying the session store again."
+   },
+   {
+    "symbol": "requireLogin",
+    "file": "src/middleware.ts",
+    "line": 8,
+    "kind": "function",
+    "gist": "Gatekeeper middleware that verifies a session token before letting a request proceed.",
+    "deep": "Follows continuation-passing middleware style: instead of returning a boolean, it either hands control forward via `next()` or aborts via `reject(code)`."
+   },
+   {
+    "symbol": "next",
+    "file": "src/middleware.ts",
+    "line": 8,
+    "kind": "parameter",
+    "gist": "Callback that hands control to the protected route handler.",
+    "deep": "Invoked on line 15 only after both the header check and the session-store lookup succeed and `req.userId` has been assigned."
+   },
+   {
+    "symbol": "reject",
+    "file": "src/middleware.ts",
+    "line": 8,
+    "kind": "parameter",
+    "gist": "Callback that aborts the request with an HTTP error status code.",
+    "deep": "Called with `401` on line 10 when no `authorization` header is present, or `403` on line 13 when the token is not found in active sessions."
+   }
+  ],
+  "traceableValues": [
+   {
+    "id": "trace-auth-token",
+    "name": "authorization -> req.userId",
+    "description": "Follow the authorization credential from raw request header to bare token to verified user ID stamped on the request.",
+    "steps": [
+     {
+      "file": "src/middleware.ts",
+      "line": 9,
+      "label": "Reads the raw authorization string from the incoming request headers dictionary",
+      "exampleValue": "\"Bearer 4a9c2f10...\""
+     },
+     {
+      "file": "src/middleware.ts",
+      "line": 11,
+      "label": "Strips the 'Bearer ' prefix to isolate the hexadecimal session token",
+      "exampleValue": "\"4a9c2f10...\""
+     },
+     {
+      "file": "src/middleware.ts",
+      "line": 12,
+      "label": "Asks userIdFor which account ID is linked to that token",
+      "exampleValue": "42"
+     },
+     {
+      "file": "src/store.ts",
+      "line": 19,
+      "label": "Looks up the token key inside the in-memory sessions Map",
+      "exampleValue": "42"
+     },
+     {
+      "file": "src/middleware.ts",
+      "line": 14,
+      "label": "Stamps the resolved user ID onto the request object before calling next()",
+      "exampleValue": "req.userId = 42"
+     }
+    ]
+   }
+  ],
+  "selfCheck": {
+   "prompt": "Before peeking closely: why does `requireLogin` have two separate `reject(...)` exits with different numbers (`401` and `403`) instead of one?",
+   "answer": "Missing header gets `401` (\"who are you — no pass shown\"), whereas a header carrying an unrecognized or expired token gets `403` (\"pass checked and refused\"), and `next()` only runs when the store returns a matching `userId`."
+  },
+  "insights": [
+   "Line 13 checks `userId === undefined` rather than `!userId`. In JavaScript `!0` is `true`, so a truthiness check would lock out a valid user whose numeric ID happens to be `0`.",
+   "`return reject(401)` combines `return` with a `void` callback: `return` does not send a value back to the caller — its job is stopping execution so line 11 never runs `header.replace` on `undefined`.",
+   "Mutating `req.userId` directly on the request object acts as an authenticated handoff, letting downstream handlers trust `req.userId` without querying `src/store.ts` a second time.",
+   "This middleware splits auth failures into `401` (no header sent) and `403` (token unknown), whereas OAuth Bearer standard RFC 6750 returns `401` for expired or unrecognized tokens too and reserves `403` for insufficient permissions."
+  ],
+  "quiz": [
+   {
+    "id": "q1",
+    "question": "Why does line 13 test `if (userId === undefined)` instead of `if (!userId)`?",
+    "options": [
+     "Because user ID 0 is a valid number that `!userId` would wrongly reject with 403",
+     "Because `userIdFor` returns `null` rather than `undefined` when a session expires",
+     "Because TypeScript forbids `!` on values typed as `number | undefined`",
+     "Because `!userId` would trigger `reject(401)` instead of `reject(403)`"
+    ],
+    "correctIndex": 0,
+    "explanation": "In JavaScript, `0` is falsy so `!0` evaluates to `true`. Because `userId` is a `number`, `if (!userId)` would falsely reject user `0` with `403`, whereas `userId === undefined` rejects only when `sessions.get(token)` found no session."
+   },
+   {
+    "id": "q2",
+    "question": "Suppose `\"9f8e\"` is an active token in the store, and a request arrives with `headers: { authorization: \"9f8e\" }` (no `\"Bearer \"` prefix). What does `requireLogin` actually do?",
+    "options": [
+     "It calls `reject(401)` because the `Bearer ` prefix is missing",
+     "It calls `reject(403)` because `.replace()` returns an empty string",
+     "It accepts the request, sets `req.userId`, and calls `next()`",
+     "It throws a runtime error on `header.replace`"
+    ],
+    "correctIndex": 2,
+    "explanation": "`'9f8e...'.replace('Bearer ', '')` finds no `'Bearer '` substring and returns `'9f8e...'` unchanged. `userIdFor` then matches that raw token in the store, stamps `req.userId`, and calls `next()`."
+   }
+  ],
+  "codingChallenge": {
+   "id": "ch-require-login",
+   "title": "Finish the Token Lookup and Handoff",
+   "brief": "Complete the second half of `requireLogin`. Given the extracted `token`, look up the matching user ID with `userIdFor(token)`. If no user matches, stop and reject with status `403`; otherwise attach the user ID to `req.userId` and call `next()`.",
+   "language": "typescript",
+   "starterCode": "interface Request {\n  headers: Record<string, string | undefined>\n  userId?: number\n}\n\nfunction requireLogin(\n  req: Request,\n  userIdFor: (token: string) => number | undefined,\n  next: () => void,\n  reject: (code: number) => void\n): void {\n  const header = req.headers.authorization\n  if (!header) return reject(401)\n  const token = header.replace('Bearer ', '')\n  // TODO: look up userId, reject with 403 if missing, otherwise set req.userId and call next()\n}",
+   "referenceSolution": "interface Request {\n  headers: Record<string, string | undefined>\n  userId?: number\n}\n\nfunction requireLogin(\n  req: Request,\n  userIdFor: (token: string) => number | undefined,\n  next: () => void,\n  reject: (code: number) => void\n): void {\n  const header = req.headers.authorization\n  if (!header) return reject(401)\n  const token = header.replace('Bearer ', '')\n  const userId = userIdFor(token)\n  if (userId === undefined) return reject(403)\n  req.userId = userId\n  next()\n}",
+   "hints": [
+    "Call `userIdFor(token)` and store the result in a `userId` variable.",
+    "Compare `userId === undefined` (rather than `!userId`, so user ID `0` stays valid) and `return reject(403)` when missing.",
+    "Set `req.userId = userId` and then invoke `next()` on the final line."
+   ],
+   "difficulty": "easy"
+  },
+  "reviewFindings": [
+   {
+    "id": "f1",
+    "file": "src/middleware.ts",
+    "startLine": 11,
+    "endLine": 11,
+    "severity": "bug",
+    "title": "Unanchored, case-sensitive 'Bearer ' stripping",
+    "hint": "Look closely at how line 11 extracts the token when the header omits `'Bearer '` or uses lowercase `'bearer '`.",
+    "explanation": "`header.replace('Bearer ', '')` neither requires `'Bearer '` to appear at the start of the header nor handles case-insensitive scheme names required by HTTP RFC 9110 (such as `'bearer <token>'`). As a result, a raw token sent without any `'Bearer '` prefix passes straight through and authenticates, while a valid lowercase `'bearer <token>'` header fails to strip the prefix and gets rejected with `403`.",
+    "suggestion": "Match the prefix explicitly at the start of the string (for example `const match = /^Bearer\\s+(\\S+)$/i.exec(header)`) and reject malformed headers with `401` before calling `userIdFor`."
+   },
+   {
+    "id": "f2",
+    "file": "src/middleware.ts",
+    "startLine": 9,
+    "endLine": 10,
+    "severity": "smell",
+    "title": "Assumes pre-lowercased authorization header key",
+    "hint": "Consider what happens on line 9 if a caller passes a `headers` object with standard capitalized HTTP header names like `Authorization`.",
+    "explanation": "`Request.headers` is typed as a plain `Record<string, string | undefined>` without key normalization, yet line 9 only checks `req.headers.authorization`. While Node's built-in HTTP server lowercases incoming header names, callers or tests constructing `{ Authorization: 'Bearer ...' }` with standard capital-A casing will see `undefined` on line 9 and fail with `401`.",
+    "suggestion": "Normalize header keys to lowercase when constructing `Request`, or fall back with `req.headers.authorization ?? req.headers.Authorization`."
+   }
+  ],
+  "investigationTrail": [
+   {
+    "tool": "ls",
+    "target": "."
+   },
+   {
+    "tool": "ls",
+    "target": "src"
+   },
+   {
+    "tool": "read_file",
+    "target": "src/middleware.ts"
+   },
+   {
+    "tool": "read_file",
+    "target": "src/auth.ts"
+   },
+   {
+    "tool": "read_file",
+    "target": "README.md"
+   },
+   {
+    "tool": "read_file",
+    "target": "src/store.ts"
+   },
+   {
+    "tool": "glob",
+    "target": "**/*",
+    "detail": "5 files"
+   }
+  ]
+ }
+}

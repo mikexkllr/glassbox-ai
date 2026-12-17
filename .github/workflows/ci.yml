@@ -40,3 +40,9 @@ jobs:
       - name: Start the app (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run smoke -- --no-sandbox
+      - name: Play a lesson
+        if: runner.os != 'Linux'
+        run: npm run test:lesson
+      - name: Play a lesson (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:lesson -- --no-sandbox
