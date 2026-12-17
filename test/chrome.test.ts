@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SLOT_META, COSMETICS } from '../src/renderer/game/cosmetics'
 import { POWERUPS } from '../src/renderer/game/powerups'
 import { ACHIEVEMENTS, rankTitle } from '../src/renderer/game/store'
+import { CODEBASE_TOPIC } from '../src/shared/types'
 import { CHROME_DE } from '../src/renderer/lib/chrome-de'
 import { tr } from '../src/renderer/lib/i18n'
 import { useStore } from '../src/renderer/store'
@@ -49,6 +50,7 @@ describe('text around the lessons', () => {
   it('follows the chosen language', () => {
     useStore.setState({ settings: { language: 'de' } as never })
     expect(tr('{0} days', 3)).toBe('3 Tage')
+    expect(tr(CODEBASE_TOPIC)).not.toBe(CODEBASE_TOPIC)
     expect(rankTitle(1)).toBe('Praktikant')
     useStore.setState({ settings: { language: 'en' } as never })
     expect(tr('{0} days', 3)).toBe('3 days')
