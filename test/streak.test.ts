@@ -34,6 +34,19 @@ describe('the streak', () => {
     on(7, 5, useGame.getState().lastActiveDay)
     expect(finish()).toMatchObject({ streak: 6, extended: true })
   })
+
+  it('is read again when the app stayed open overnight', () => {
+    on(5, 4, '2026-01-04')
+    finish()
+    let shown = useGame.getState().streakSafeToday()
+    const off = useGame.subscribe((s) => void (shown = s.streakSafeToday()))
+    expect(shown).toBe(true)
+    vi.setSystemTime(new Date(2026, 0, 6, 8))
+    useGame.getState().touchDay()
+    off()
+    expect(shown).toBe(false)
+    expect(useGame.getState().streak).toBe(5)
+  })
 })
 
 describe('the profile', () => {

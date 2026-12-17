@@ -569,11 +569,10 @@ export const useGame = create<GameState>((set, get) => {
     // the app doesn't extend it. Launch only checks whether a missed day broke it.
     touchDay: () => {
       const s = get()
-      if (s.streak === 0 || !s.lastActiveDay) return
-      if (dayDiff(s.lastActiveDay, todayStr()) > 1) {
-        set({ streak: 0 })
-        persist()
-      }
+      const broken = s.streak > 0 && !!s.lastActiveDay && dayDiff(s.lastActiveDay, todayStr()) > 1
+      // Set either way: "safe today" and the daily goal are read off the clock, and have to be read again.
+      set({ streak: broken ? 0 : s.streak })
+      if (broken) persist()
     },
 
     xpToday: () => {
