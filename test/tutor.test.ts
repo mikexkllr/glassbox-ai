@@ -3,7 +3,8 @@ import type { TutorRequest } from '../src/shared/types'
 import { textOf, tutorMessages, tutorSystemPrompt } from '../src/main/agent/tutor-prompt'
 import { STRINGS } from '../src/renderer/lib/i18n'
 import { buildSectionLesson, isGraded, isTeaching } from '../src/renderer/lib/lessons'
-import { cleanError, explainError, screenOf, suggestedIntents } from '../src/renderer/lib/tutor'
+import { cleanError, explainError } from '../src/renderer/lib/errors'
+import { screenOf, suggestedIntents } from '../src/renderer/lib/tutor'
 import { plan, section } from './fixtures'
 
 const lesson = buildSectionLesson(plan, section, [section], 0, STRINGS.en, 'new')
@@ -89,6 +90,8 @@ describe('what the tutor sees', () => {
     // Says which key and where already.
     expect(explainError(new Error('No Anthropic API key. Add it in Settings.'), t)).toMatch(/^No Anthropic/)
     expect(explainError(new Error('src/auth.ts is gone'), t)).toBe('src/auth.ts is gone')
+    // Quoting a model that talks about the code is no problem with the key.
+    expect(explainError(new Error('The model did not submit a section. It said:\nThe API key is checked in auth.ts'), t)).toBe(t.errNoLesson)
   })
 
   it('strips Electron plumbing from errors', () => {

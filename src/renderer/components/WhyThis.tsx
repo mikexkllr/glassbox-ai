@@ -1,4 +1,5 @@
-import { tr } from '../lib/i18n'
+import { tr, strings } from '../lib/i18n'
+import { explainError } from '../lib/errors'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../store'
@@ -23,7 +24,7 @@ export default function WhyThis({ context }: { context: string }) {
       setAnswer(res.answer)
       setTrail(res.trail)
     } catch (e) {
-      setAnswer(tr('Sorry — {0}', (e as Error).message))
+      setAnswer(tr('Sorry — {0}', explainError(e, strings())))
     }
     setBusy(false)
   }

@@ -1,4 +1,5 @@
-import { say } from './lib/i18n'
+import { say, strings } from './lib/i18n'
+import { explainError } from './lib/errors'
 import { create } from 'zustand'
 import * as Sentry from '@sentry/electron/renderer'
 import { useGame } from './game/store'
@@ -173,7 +174,7 @@ function persist(get: () => State) {
     updatedAt: Date.now()
   }).catch((e) => {
     Sentry.captureException(e, { extra: { scope: 'saveSession' } })
-    get().addToast('Could not save your progress — check free disk space.')
+    get().addToast(say('Could not save your progress — check free disk space.', 'Dein Fortschritt ließ sich nicht speichern — prüf den freien Speicherplatz.'))
   })
 }
 
@@ -277,7 +278,7 @@ export const useStore = create<State>((set, get) => {
   toasts: [],
   addToast(message) {
     const id = String(++_toastSeq)
-    set((s) => ({ toasts: [...s.toasts, { id, message: message.slice(0, 120) }] }))
+    set((s) => ({ toasts: [...s.toasts, { id, message: message.slice(0, 200) }] }))
     setTimeout(() => get().dismissToast(id), 6000)
   },
   dismissToast(id) {
@@ -319,7 +320,8 @@ export const useStore = create<State>((set, get) => {
       if (branches.length === 0)
         set({ error: say('This repository has no commits yet. Make the first one, then pick it again.', 'In diesem Repo gibt es noch keine Commits. Mach den ersten und wähl es dann nochmal aus.') })
     } catch (e) {
-      set({ error: say(`Not a git repo or no branches: ${(e as Error).message}`, `Kein Git-Repo oder keine Branches: ${(e as Error).message}`) })
+      const why = explainError(e, strings())
+      set({ error: say(`Not a git repo or no branches: ${why}`, `Kein Git-Repo oder keine Branches: ${why}`) })
       return
     }
     void get().refreshBranches(true)
@@ -350,7 +352,7 @@ export const useStore = create<State>((set, get) => {
         fetchingBranches: false
       })
     } catch (e) {
-      set({ fetchingBranches: false, fetchError: (e as Error).message })
+      set({ fetchingBranches: false, fetchError: explainError(e, strings()) })
     }
   },
 
@@ -375,11 +377,11 @@ export const useStore = create<State>((set, get) => {
     set({ busyDiff: true, error: null })
     try {
       const saved = await window.glassbox.loadSession(key)
-      if (!saved?.diff) throw new Error('That course could not be opened. Start it again from its repository.')
+      if (!saved?.diff) throw new Error(say('That course could not be opened. Start it again from its repository.', 'Dieser Kurs lässt sich nicht öffnen. Starte ihn aus seinem Repository neu.'))
       await enterJourney(saved.diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'resumeCourse' } })
-      set({ busyDiff: false, error: (e as Error).message })
+      set({ busyDiff: false, error: explainError(e, strings()) })
     }
   },
   setTopic(t) {
@@ -403,7 +405,7 @@ export const useStore = create<State>((set, get) => {
       await enterJourney(diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'startWalkthrough' } })
-      set({ busyDiff: false, error: (e as Error).message })
+      set({ busyDiff: false, error: explainError(e, strings()) })
     }
   },
 
@@ -421,7 +423,7 @@ export const useStore = create<State>((set, get) => {
       await enterJourney(diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'startTopicJourney' } })
-      set({ busyDiff: false, error: (e as Error).message })
+      set({ busyDiff: false, error: explainError(e, strings()) })
     }
   },
 
@@ -442,9 +444,10 @@ export const useStore = create<State>((set, get) => {
       const err = e as Error
       Sentry.captureException(err, { extra: { scope: 'overview' } })
       if (!stillOpen() || get().overview) return
-      get().addToast(`Overview failed: ${err.message}`)
+      const why = explainError(err, strings())
+      get().addToast(say(`Overview failed: ${why}`, `Der Überblick hat nicht geklappt: ${why}`))
       set((s) => ({
-        live: { ...s.live, overview: { ...(s.live.overview ?? { status: '', trail: [] }), busy: false, error: err.message } }
+        live: { ...s.live, overview: { ...(s.live.overview ?? { status: '', trail: [] }), busy: false, error: why } }
       }))
     }
   },
@@ -499,11 +502,12 @@ export const useStore = create<State>((set, get) => {
       // code, and telemetry should not carry anything out of their repository.
       Sentry.captureException(err, { extra: { scope: 'section' } })
       if (!stillOpen() || get().sections[plan.id]) return
-      get().addToast(`"${plan.title}" failed: ${err.message}`)
+      const why = explainError(err, strings())
+      get().addToast(say(`"${plan.title}" failed: ${why}`, `„${plan.title}“ hat nicht geklappt: ${why}`))
       set((s) => ({
         live: {
           ...s.live,
-          [plan.id]: { ...(s.live[plan.id] ?? { status: '', trail: [] }), busy: false, error: err.message }
+          [plan.id]: { ...(s.live[plan.id] ?? { status: '', trail: [] }), busy: false, error: why }
         }
       }))
     }
@@ -584,7 +588,7 @@ export const useStore = create<State>((set, get) => {
       Sentry.captureException(e, { extra: { scope: 'chat' } })
       if (!get().chatHistory.includes(asked)) return
       set((s) => ({
-        chatHistory: [...s.chatHistory, { role: 'assistant', content: `Sorry — ${(e as Error).message}` }],
+        chatHistory: [...s.chatHistory, { role: 'assistant', content: say('Sorry — ', 'Das ging schief: ') + explainError(e, strings()) }],
         chatBusy: false
       }))
     }

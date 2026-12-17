@@ -27,7 +27,8 @@ import {
   type Response
 } from '../../lib/lessons'
 import { PLACEMENT_STEP, activeLevel } from '../../lib/learner'
-import { explainError, screenOf } from '../../lib/tutor'
+import { explainError } from '../../lib/errors'
+import { screenOf } from '../../lib/tutor'
 import { useStrings, type Strings } from '../../lib/i18n'
 import AgentStatus from '../AgentStatus'
 import CodingChallenge from '../CodingChallenge'

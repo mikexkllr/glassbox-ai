@@ -1,4 +1,5 @@
-import { tr } from '../lib/i18n'
+import { tr, strings } from '../lib/i18n'
+import { explainError } from '../lib/errors'
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { FindingSeverity, ReviewFinding, WalkthroughSection } from '@shared/types'
@@ -168,7 +169,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
       setSel(null)
       setNote('')
     } catch (e) {
-      pushFx({ kind: 'toast', text: tr("Couldn't reach the reviewer: {0}", (e as Error).message), tone: 'bad' })
+      pushFx({ kind: 'toast', text: tr("Couldn't reach the reviewer: {0}", explainError(e, strings())), tone: 'bad' })
     }
     setBusy(false)
   }

@@ -1,4 +1,5 @@
-import { tr } from '../lib/i18n'
+import { tr, strings } from '../lib/i18n'
+import { explainError } from '../lib/errors'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { ReviewDecision, ReviewDraft } from '@shared/types'
@@ -66,7 +67,7 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
     } catch (e) {
       setDraft({
         decision,
-        summary: tr('Could not draft: {0}', (e as Error).message),
+        summary: tr('Could not draft: {0}', explainError(e, strings())),
         positives: [],
         concerns: [],
         body: ''

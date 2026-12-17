@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import type { InlineExplanation, CodeAnchor } from '@shared/types'
 import { tokenize, type Line } from '../lib/highlight'
 import { getFileText, cn } from '../lib/files'
-import { explainError } from '../lib/tutor'
+import { explainError } from '../lib/errors'
 import { useStore } from '../store'
 import { useGame } from '../game/store'
 
