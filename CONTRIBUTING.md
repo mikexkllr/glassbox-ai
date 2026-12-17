@@ -13,7 +13,9 @@ You need Node 20+, a local git repository with at least two branches to point
 Glassbox at, and a model provider. **You do not need to pay for one:** install
 [Ollama](https://ollama.com), `ollama pull qwen2.5-coder`, pick *Ollama* in
 Settings, and everything runs locally and free. That is the easiest way to work
-on the UI without burning tokens.
+on the UI without burning tokens. On an Apple silicon Mac,
+[Splash](https://github.com/incoai/splash) does the same job: start
+`splash serve --model …`, then pick *Splash*.
 
 ## Before you open a pull request
 

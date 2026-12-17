@@ -122,7 +122,7 @@ macOS is the picky one: it only lets an app replace itself if that app is code-s
 
 ### your data 🔐
 
-your code goes to the model provider *you* pick, and nowhere else — choose [Ollama](https://ollama.com) and it never leaves the machine. api keys are stored owner-only (`0600`), and encrypted with your OS keychain on top as soon as the build is code-signed — an unsigned build can't hold a keychain key across restarts, so glassbox checks before it trusts one ([details](SECURITY.md)). cached walkthroughs are owner-only too, since they quote your source. git access is read-only, through a throwaway worktree. **crash reporting is off unless you switch it on**, and even then it sends stack traces and a version number, no IP, no username. details in [SECURITY.md](SECURITY.md).
+your code goes to the model provider *you* pick, and nowhere else — choose [Ollama](https://ollama.com) or [Splash](https://github.com/incoai/splash) and it never leaves the machine. api keys are stored owner-only (`0600`), and encrypted with your OS keychain on top as soon as the build is code-signed — an unsigned build can't hold a keychain key across restarts, so glassbox checks before it trusts one ([details](SECURITY.md)). cached walkthroughs are owner-only too, since they quote your source. git access is read-only, through a throwaway worktree. **crash reporting is off unless you switch it on**, and even then it sends stack traces and a version number, no IP, no username. details in [SECURITY.md](SECURITY.md).
 
 ## run it 🏃
 
@@ -158,15 +158,17 @@ set it in **Settings** (⚙) inside the app:
 
 | provider | needs |
 |----------|-------|
-| 🟣 **OpenCode Zen** *(the default sauce)* | key from [opencode.ai/auth](https://opencode.ai/auth) — OpenAI-compatible gateway |
-| 🟠 **Anthropic** | `ANTHROPIC_API_KEY` env var, or paste a key in Settings (`claude-opus-4-8`) |
+| 🟠 **Anthropic** *(the default sauce)* | `ANTHROPIC_API_KEY` env var, or paste a key in Settings (`claude-opus-5-5`) |
+| 🟣 **OpenCode Zen** | key from [opencode.ai/auth](https://opencode.ai/auth) — one gateway, many labs' models |
 | 🟢 **Ollama** *(local, no key, zero cost)* | Ollama running at `localhost:11434` + a code model pulled |
+| 💦 **Splash** *(local, no key, zero cost, Apple silicon)* | `splash serve --model …` running at `127.0.0.1:8000` |
 | 🟡 **Amazon Bedrock** | AWS region + creds (or default chain) |
 | 🔵 **Google Vertex AI** | GCP project + location + ADC |
+| 🧩 **and the rest** | OpenAI, Gemini, OpenRouter, Groq, LM Studio, anything that speaks `/chat/completions`… |
 
-🔒 keys live only in the main process. the renderer never sees them. we're not weird about your secrets.
+🔒 your keys stay on your machine and go to nobody but the provider they're for. we're not weird about your secrets.
 
-> **broke but based?** install [Ollama](https://ollama.com), `ollama pull qwen2.5-coder`, pick **Ollama**, run infinite reviews for free. plus there's a **prefetch** toggle that cooks the next section in the background while you play — perfect for local. 🧑‍🍳
+> **broke but based?** install [Ollama](https://ollama.com), `ollama pull qwen2.5-coder`, pick **Ollama**, run infinite reviews for free. on an Apple silicon mac (macOS 26+) there's also [Splash](https://github.com/incoai/splash): `brew install incoai/tap/splash`, `splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M`, pick **Splash** — a lesson takes a minute or two to cook on a 64 GB M4 Max. plus there's a **prefetch** toggle that cooks the next section in the background while you play — perfect for local. 🧑‍🍳
 
 ## under the hood 🔧
 

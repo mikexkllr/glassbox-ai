@@ -141,6 +141,7 @@ export type Provider =
   | 'fireworks'
   // Local & bring-your-own endpoint
   | 'ollama'
+  | 'splash'
   | 'lmstudio'
   | 'custom'
   // Enterprise clouds
@@ -199,8 +200,13 @@ export interface ProviderSpec {
   envKeys?: string[]
   /** Where to get a key — shown in the key field's hint. */
   keyUrl?: string
-  /** Local servers that want no key at all. */
+  /**
+   * Local servers that work without a key. One that can be told to ask for a
+   * key lists its `envKeys` as well, and Settings offers the field as optional.
+   */
   keyless?: boolean
+  /** Serves exactly the models it lists: asking for any other is a mistake. */
+  fixedModels?: boolean
   /** Suggested model ids. A hint for the picker, never a closed set. */
   models: string[]
   /**
@@ -408,6 +414,17 @@ export const PROVIDERS: Record<Provider, ProviderSpec> = {
     baseUrl: 'http://localhost:11434',
     keyless: true,
     models: ['qwen3-coder', 'qwen2.5-coder', 'deepseek-coder-v2', 'llama3.1']
+  },
+  splash: {
+    label: 'Splash',
+    wire: 'openai',
+    group: 'local',
+    blurb: 'Splash on your own Mac. It serves the model you started it with: hit Load models, or leave the model empty.',
+    baseUrl: 'http://127.0.0.1:8000/v1',
+    envKeys: ['SPLASH_API_KEY'],
+    keyless: true,
+    fixedModels: true,
+    models: []
   },
   lmstudio: {
     label: 'LM Studio',

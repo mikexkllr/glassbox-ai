@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { BaseCallbackHandler } from '@langchain/core/callbacks/base'
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import {
   PROVIDERS,
@@ -9,6 +10,7 @@ import {
   type ProviderWire,
   type Settings
 } from '@shared/types'
+import { localServerProblem } from './catalog.js'
 import { openCodeBaseUrl, routeOpenCode } from './opencode.js'
 
 /**
@@ -64,6 +66,18 @@ function headersFor(provider: Provider): Record<string, string> {
 }
 
 /**
+ * A local model can take minutes over one section. Unstreamed, nothing arrives
+ * until it is done, and fetch gives up on a silent server after five minutes.
+ * This has LangChain stream such a call and hand back the assembled message.
+ * (`streaming: true` would too, but it then counts tokens with a tokenizer it
+ * downloads, and a local setup has to work offline.)
+ */
+class StreamUnderneath extends BaseCallbackHandler {
+  name = 'stream-underneath'
+  lc_prefer_streaming = true
+}
+
+/**
  * Build a LangChain chat model from the user's settings.
  *
  * One factory over the whole provider registry: the wire protocol picks the
@@ -74,6 +88,9 @@ export async function makeModel(settings: Settings): Promise<BaseChatModel> {
   const provider = settings.provider
   const spec = PROVIDERS[provider]
   if (!spec) throw new Error(`Unknown provider: ${provider}`)
+
+  const problem = await localServerProblem(settings)
+  if (problem) throw new Error(problem)
 
   // A gateway serves each model on its lab's own protocol. Resolve which one
   // before dispatching, so `wire` below is always a single concrete shape.
@@ -123,6 +140,9 @@ export async function makeModel(settings: Settings): Promise<BaseChatModel> {
         apiKey,
         temperature: 0,
         useResponsesApi: wire === 'responses',
+        // LangChain's six retries with backoff suit a busy cloud API. Here they
+        // would sit on a server that was stopped for well over a minute.
+        ...(spec.keyless ? { maxRetries: 1, callbacks: [new StreamUnderneath()] } : {}),
         configuration: {
           ...(endpoint ? { baseURL: endpoint } : {}),
           defaultHeaders: headersFor(provider)

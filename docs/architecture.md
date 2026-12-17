@@ -17,7 +17,9 @@ src/
 ├── main/                       Node side. Full fs/git/network access.
 │   ├── agent/
 │   │   ├── agent.ts            the deepagents run loop: overview, section, chat, review
-│   │   ├── model.ts            provider factory — anthropic | opencodezen | ollama | bedrock | vertex
+│   │   ├── model.ts            provider factory, driven by the PROVIDERS table in shared/types.ts
+│   │   ├── catalog.ts          "Load models", and whether a local server (Ollama, Splash, LM Studio) is up
+│   │   ├── opencode.ts         which protocol the OpenCode gateways serve a model on
 │   │   ├── language.ts         which language lessons are written in
 │   │   ├── tutor.ts            Glint: one streamed model call per question (§9)
 │   │   ├── tutor-prompt.ts     what Glint may and may not say — pure, so it's tested
