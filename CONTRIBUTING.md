@@ -21,16 +21,18 @@ on the UI without burning tokens. On an Apple silicon Mac,
 
 ```bash
 npm run typecheck
+npm test
 npm run build
+npm run smoke
 ```
 
-CI runs exactly these two on every pull request. `npm run build` only strips the
+CI runs exactly these on every pull request. `npm run build` only strips the
 types rather than checking them, so the typecheck is the one that catches real
-mistakes — run it.
+mistakes — run it. `npm run smoke` starts the built app once, which is the only
+check that notices an app that crashes on launch.
 
-There are no unit tests yet. If you change behaviour, say in the pull request
-how you checked it by hand; `docs/architecture.md` has notes on driving the app
-headlessly.
+The unit tests in `test/` don't cover the screens. If you change behaviour there,
+say in the pull request how you checked it by hand.
 
 ## Finding your way around
 
