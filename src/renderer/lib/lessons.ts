@@ -1,16 +1,23 @@
 import type {
+  ConceptDiagram,
   DiffSummary,
   InlineExplanation,
+  LearnerLevel,
   Overview,
   PlainTerm,
+  ReadStep,
   SectionPlan,
   TraceStep,
+  TraceableValue,
   WalkChunk,
+  WhatIf,
+  WhatIfCase,
   WalkthroughSection
 } from '@shared/types'
 import type { Strings } from './i18n'
 import { ARCH_DONE_KEY, FACET_META, buildArchRounds, type OrderItem } from '../components/ArchRecon'
 import { buildChallenge, deriveSymbols } from '../components/Insights'
+import { LEVELS } from './learner'
 
 /**
  * Lessons — the Duolingo/Brilliant loop. A section becomes a SHORT queue of
@@ -22,6 +29,12 @@ import { buildChallenge, deriveSymbols } from '../components/Insights'
  *
  * Nothing asks the reader about code they haven't been introduced to, and a
  * lesson stays at roughly a dozen screens so it fits in one sitting.
+ *
+ * The same section makes a different lesson for different people (see
+ * `lib/learner`). Someone new to code gets fewer blocks, read line by line with
+ * the notation explained, and is asked only afterwards; someone fluent skips the
+ * simplified version, predicts cold, and gets the harder drills. The agent writes
+ * every layer up front, so a level change never has to wait for the model.
  *
  * Everything here is pure: built from the agent's section payload, so cached
  * sessions get lessons too. The player owns state, grading UI and rewards.
@@ -44,6 +57,8 @@ interface Base {
   marks?: string[]
   /** A guess-first warm-up item: being wrong is the point, so it is never re-queued or practised. */
   guess?: boolean
+  /** How hard this is, 0-100, when it should count differently from its kind (see `difficultyOf`). */
+  skill?: number
 }
 
 export type Exercise =
@@ -78,6 +93,23 @@ export type Exercise =
       bullets?: string[]
       aside?: { label: string; text: string }
     })
+  /** A picture of the idea, stepped through one hop at a time. */
+  | (Base & { kind: 'diagram'; eyebrow: string; title: string; diagram: ConceptDiagram })
+  /** The same picture with the next stop hidden: tap where it goes. */
+  | (Base & { kind: 'tapnode'; eyebrow: string; prompt: string; diagram: ConceptDiagram; step: number })
+  /** A real block read line by line — the screen that teaches reading code. */
+  | (Base & {
+      kind: 'walk'
+      chunk: WalkChunk
+      steps: ReadStep[]
+      /** Explain the notation too, not only what the lines do. */
+      syntax: boolean
+      explanations: InlineExplanation[]
+    })
+  /** One value followed through the code, step by step. */
+  | (Base & { kind: 'trace'; eyebrow: string; title: string; value: TraceableValue; windows: CodeWindow[] })
+  /** Change the input, watch which lines run. */
+  | (Base & { kind: 'whatif'; eyebrow: string; title: string; whatIf: WhatIf; start: number })
   | (Base & { kind: 'learn-chunk'; chunk: WalkChunk; explanations: InlineExplanation[] })
   | (Base & {
       kind: 'choice'
@@ -88,6 +120,8 @@ export type Exercise =
       explanation?: string
       code?: CodeWindow
       explanations?: InlineExplanation[]
+      /** Code that isn't in the repo (the placement snippets). */
+      snippet?: { code: string; lang: string }
       /** Extra context shown under the prompt (e.g. the value one step earlier). */
       context?: string
       /** Options are code/values — render monospace. */
@@ -126,10 +160,60 @@ export function isGraded(ex: Exercise): boolean {
 }
 
 /** Screens that only explain — no answer, just Continue. */
-export const TEACHING: ReadonlySet<ExerciseKind> = new Set<ExerciseKind>(['idea', 'mini', 'learn', 'learn-chunk'])
+export const TEACHING: ReadonlySet<ExerciseKind> = new Set<ExerciseKind>([
+  'idea',
+  'mini',
+  'learn',
+  'learn-chunk',
+  'diagram',
+  'walk',
+  'trace',
+  'whatif'
+])
 
 export function isTeaching(ex: Exercise): boolean {
   return TEACHING.has(ex.kind)
+}
+
+/** Screens that unfold: Continue moves through this many stops before it moves on. */
+export function stepCount(ex: Exercise): number {
+  switch (ex.kind) {
+    case 'diagram':
+      return ex.diagram.steps.length + 1 // the still picture first, then each hop
+    case 'walk':
+      return ex.steps.length
+    case 'trace':
+      return ex.value.steps.length
+    default:
+      return 1
+  }
+}
+
+/**
+ * How hard an item is for the learner model, 0-100 — or null when getting it
+ * right or wrong says nothing about reading code (guesses before any reading).
+ */
+export function difficultyOf(ex: Exercise): number | null {
+  if (ex.skill !== undefined) return ex.skill
+  if (ex.guess) return null
+  switch (ex.kind) {
+    case 'tapnode':
+      return 18
+    case 'match':
+      return 25
+    case 'choice':
+      return ex.mono ? 62 : ex.code ? 42 : 46
+    case 'tapline':
+      return 44
+    case 'blank':
+      return 46
+    case 'order':
+      return 52
+    case 'explain':
+      return 55
+    default:
+      return null
+  }
 }
 
 /** A tap-the-line answer within this many lines counts — agent line numbers can drift by one. */
@@ -159,6 +243,10 @@ export function grade(ex: Exercise, response: Response): { correct: boolean; ans
         correct: typeof response === 'string' && response.toLowerCase() === ex.answer.toLowerCase(),
         answer: `${ex.before}${ex.answer}${ex.after}`
       }
+    case 'tapnode': {
+      const to = ex.diagram.steps[ex.step].to
+      return { correct: response === to, answer: ex.diagram.nodes.find((n) => n.id === to)?.label }
+    }
     case 'match':
       return { correct: typeof response === 'object' && response !== null && 'mistakes' in response && response.mistakes === 0 }
     default:
@@ -463,18 +551,122 @@ function insightItems(section: WalkthroughSection, sectionId: string, s: Strings
   return { blanks: blanks.slice(0, 1), reads }
 }
 
+// ---------------------------------------------------------------------------
+// The visual, interactive parts. The model writes ids and line numbers by hand,
+// so each one is checked here and dropped when it doesn't hold together — a
+// lesson without a picture is fine, a picture with an arrow to nowhere is not.
+// ---------------------------------------------------------------------------
+
+export function validDiagram(d: ConceptDiagram | undefined): ConceptDiagram | null {
+  if (!d?.nodes || !d.steps) return null
+  const nodes = uniqueBy(d.nodes.filter((n) => n.id && n.label?.trim()), (n) => n.id).slice(0, 6)
+  const ids = new Set(nodes.map((n) => n.id))
+  const steps = d.steps.filter((s) => ids.has(s.from) && ids.has(s.to) && s.from !== s.to).slice(0, 8)
+  if (nodes.length < 2 || steps.length < 1) return null
+  return { ...d, nodes, steps }
+}
+
+export function validRead(chunk: WalkChunk): ReadStep[] {
+  const end = Math.max(chunk.startLine, chunk.endLine)
+  return (chunk.read ?? [])
+    .map((r) => ({
+      ...r,
+      startLine: Math.max(chunk.startLine, r.startLine),
+      endLine: Math.min(end, Math.max(r.startLine, r.endLine))
+    }))
+    .filter((r) => r.startLine <= r.endLine && r.plain?.trim())
+    .sort((a, b) => a.startLine - b.startLine)
+}
+
+export function validWhatIf(w: WhatIf | undefined): WhatIf | null {
+  if (!w?.cases || w.endLine < w.startLine || w.startLine < 1) return null
+  const cases = uniqueBy(
+    w.cases
+      .map((c): WhatIfCase => ({ ...c, lines: (c.lines ?? []).filter((n) => n >= w.startLine && n <= w.endLine) }))
+      .filter((c) => c.input?.trim() && c.result?.trim() && c.lines.length > 0),
+    (c) => c.input
+  ).slice(0, 4)
+  return cases.length >= 2 ? { ...w, cases } : null
+}
+
+/** The picture, then one hop of it from memory. */
+function pictureItems(d: ConceptDiagram | undefined, id: string, s: Strings): Exercise[] {
+  const diagram = validDiagram(d)
+  if (!diagram) return []
+  const out: Exercise[] = [{ kind: 'diagram', id: `${id}/diagram`, eyebrow: s.eyebrowPicture, title: diagram.caption, diagram }]
+  // Ask about the last hop: that's the outcome, the part worth remembering.
+  if (diagram.nodes.length >= 3) {
+    const step = diagram.steps.length - 1
+    out.push({
+      kind: 'tapnode',
+      id: `${id}/tapnode`,
+      eyebrow: s.eyebrowPictureRecall,
+      prompt: s.tapNodePrompt,
+      diagram,
+      step
+    })
+  }
+  return out
+}
+
+/** Predict one case first; then every case is open to play with. */
+function whatIfItems(section: WalkthroughSection, sectionId: string, s: Strings): Exercise[] {
+  const w = validWhatIf(section.whatIf)
+  if (!w) return []
+  const results = uniqueBy(w.cases.map((c) => c.result), (r) => r)
+  // The last case is usually the interesting one: the early return, the empty input.
+  const ask = w.cases.length - 1
+  const c = w.cases[ask]
+  const out: Exercise[] = []
+  if (results.length >= 2) {
+    out.push(
+      shuffledChoice({
+        kind: 'choice' as const,
+        id: `${sectionId}/whatif`,
+        eyebrow: s.eyebrowWhatIf,
+        prompt: s.whatIfPrompt(c.input),
+        options: results,
+        correct: results.findIndex((r) => r.trim().toLowerCase() === c.result.trim().toLowerCase()),
+        explanation: c.why,
+        code: { file: w.file, startLine: w.startLine, endLine: w.endLine },
+        explanations: section.inlineExplanations ?? []
+      })
+    )
+  }
+  out.push({ kind: 'whatif', id: `${sectionId}/whatif-play`, eyebrow: s.eyebrowWhatIf, title: w.question, whatIf: w, start: ask })
+  return out
+}
+
+/** A value worth following: 2+ steps, preferring the one with the most concrete values. */
+function traceItem(section: WalkthroughSection, sectionId: string, s: Strings): Extract<Exercise, { kind: 'trace' }> | null {
+  const value = [...(section.traceableValues ?? [])]
+    .filter((v) => v.steps.length >= 2 && v.steps.every((x) => x.line >= 1))
+    .sort((a, b) => b.steps.filter((x) => x.exampleValue).length - a.steps.filter((x) => x.exampleValue).length)[0]
+  if (!value) return null
+  return {
+    kind: 'trace',
+    id: `${sectionId}/trace/${value.id}`,
+    eyebrow: s.eyebrowTrace,
+    title: s.traceTitle(value.name),
+    value,
+    windows: value.steps.map((x) => ({ ...windowAround(x.line, x.file, section.chunks, 0), active: x.line })),
+    marks: [`trace:${sectionId}:${value.id}`]
+  }
+}
+
 /**
- * Caps that keep a lesson sittable. Three blocks, two questions and two
- * exercises is about twelve screens — half of what this used to be, which is
- * what made it feel like homework instead of a lesson.
+ * Caps that keep a lesson sittable: a dozen or so screens, one sitting. Someone
+ * new to code gets fewer blocks because each one is taken slower.
  */
-const MAX_CHUNKS = 3
-const MAX_QUIZ = 2
-const MAX_PRACTICE = 2
+const CAPS: Record<LearnerLevel, { chunks: number; quiz: number; practice: number }> = {
+  new: { chunks: 2, quiz: 1, practice: 2 },
+  some: { chunks: 3, quiz: 2, practice: 2 },
+  fluent: { chunks: 3, quiz: 2, practice: 3 }
+}
 
 /**
  * One section as a lesson:
- *   the idea in plain words → per block (simplified 4-liner → predict the real
+ *   the idea in plain words → the idea as a picture → per block (simplified 4-liner → predict the real
  *   code → its story) → one insight → two exercises → two questions →
  *   say it in your own words.
  */
@@ -483,14 +675,16 @@ export function buildSectionLesson(
   section: WalkthroughSection,
   others: WalkthroughSection[],
   index: number,
-  s: Strings
+  s: Strings,
+  level: LearnerLevel = 'some'
 ): Exercise[] {
   const sid = plan.id
+  const caps = CAPS[level]
   const items: Exercise[] = []
-  const chunks = section.chunks.slice(0, MAX_CHUNKS)
+  const chunks = section.chunks.slice(0, caps.chunks)
   const quiz = (section.quiz ?? [])
     .filter((q) => q.correctIndex >= 0 && q.correctIndex < q.options.length)
-    .slice(0, MAX_QUIZ)
+    .slice(0, caps.quiz)
   const primer = section.primer
 
   // Screen one teaches the idea — in everyday words, with the vocabulary the
@@ -506,10 +700,12 @@ export function buildSectionLesson(
     terms: primer?.terms ?? [],
     bullets: [
       chunks.length ? s.blocksToRead(chunks.length) : '',
-      s.predictFirstBullet,
+      level === 'new' ? s.readTogetherBullet : s.predictFirstBullet,
       quiz.length ? s.questionsToCheck(quiz.length) : ''
     ].filter(Boolean)
   })
+
+  items.push(...pictureItems(section.diagram, sid, s))
 
   // Distractor pool for gist questions: this section's blocks first, then others'.
   const pool = [
@@ -519,7 +715,7 @@ export function buildSectionLesson(
   for (const chunk of chunks) {
     // Meet the idea on invented, noise-free code first; the real block then
     // reads as a variation of something already understood.
-    if (chunk.mini?.code?.trim()) {
+    if (level !== 'fluent' && chunk.mini?.code?.trim()) {
       items.push({
         kind: 'mini',
         id: `${sid}/mini/${chunk.id}`,
@@ -532,32 +728,39 @@ export function buildSectionLesson(
         next: s.thenTheRealCode
       })
     }
-    const predict = predictFor(chunk, sid, pool, s)
-    if (predict) items.push(predict)
-    items.push({
-      kind: 'learn-chunk',
-      id: `${sid}/read/${chunk.id}`,
-      chunk,
-      explanations: section.inlineExplanations ?? [],
-      marks: [`story:${chunk.file}:${chunk.id}`]
-    })
+    const question = predictFor(chunk, sid, pool, s)
+    // Once you've read it together it's a check, not a prediction.
+    const predict = question && level === 'new' ? { ...question, eyebrow: s.eyebrowCheck } : question
+    const shared = { chunk, explanations: section.inlineExplanations ?? [], marks: [`story:${chunk.file}:${chunk.id}`] }
+    const steps = validRead(chunk)
+    const explain: Exercise =
+      level !== 'fluent' && steps.length > 0
+        ? { kind: 'walk', id: `${sid}/walk/${chunk.id}`, steps, syntax: level === 'new', ...shared }
+        : { kind: 'learn-chunk', id: `${sid}/read/${chunk.id}`, ...shared }
+    // Guessing first only teaches someone who can read the code well enough to
+    // have a guess. Someone new reads it with us, then answers.
+    const order = level === 'new' ? [explain, predict] : [predict, explain]
+    items.push(...order.filter((x): x is Exercise => !!x))
   }
+
+  // See the logic move: switch inputs, or failing that follow one value through.
+  const play = whatIfItems(section, sid, s)
+  const trace = play.length === 0 && level !== 'fluent' ? traceItem(section, sid, s) : null
+  items.push(...(trace ? [trace] : play))
 
   const { blanks, reads } = insightItems(section, sid, s)
   items.push(...reads)
 
   const taps = tapLines(section, sid, s)
-  // Vocabulary first, then the gentler drills — and only a couple of them.
-  const practice = [
-    matchTerms(section, sid, s),
-    taps[0],
-    blanks[0],
-    orderSteps(section, sid, s),
-    predictValue(section, sid, s),
-    matchPairs(section, sid, s)
-  ]
-    .filter((x): x is Exercise => !!x)
-    .slice(0, MAX_PRACTICE)
+  // Having just watched the trace, "what does it hold here?" answers itself.
+  const value = trace ? null : predictValue(section, sid, s)
+  const order = orderSteps(section, sid, s)
+  const terms = matchTerms(section, sid, s)
+  const names = matchPairs(section, sid, s)
+  // Vocabulary and gentler drills first — or the ones that make a fluent reader think.
+  const drills =
+    level === 'fluent' ? [value, order, taps[0], blanks[0], names, terms] : [terms, taps[0], blanks[0], order, value, names]
+  const practice = drills.filter((x): x is Exercise => !!x).slice(0, caps.practice)
   items.push(...practice)
 
   for (const q of quiz) {
@@ -599,19 +802,83 @@ function withUniqueIds(items: Exercise[]): Exercise[] {
   })
 }
 
-/** Guess the architecture before reading any of it, then see the real big picture. */
-export function buildWarmupLesson(overview: Overview, diff: DiffSummary | null, s: Strings): Exercise[] {
-  const rounds = buildArchRounds(overview, diff, s)
-  if (rounds.length === 0) return []
-  const items: Exercise[] = [
+export const PLACEMENT_PREFIX = 'placement/'
+
+/**
+ * Three snippets, easy to hard, that find out how someone reads code. They come
+ * from no repo, so a miss is about reading and not about knowing this project.
+ */
+function placementItems(s: Strings): Exercise[] {
+  const snippet = (code: string) => ({ code, lang: 'javascript' })
+  const base = { kind: 'choice' as const, eyebrow: s.eyebrowPlacement, guess: true }
+  return [
     {
+      kind: 'learn',
+      id: `${PLACEMENT_PREFIX}intro`,
+      eyebrow: s.eyebrowPlacement,
+      title: s.placementTitle,
+      body: s.placementBody
+    },
+    shuffledChoice({
+      ...base,
+      id: `${PLACEMENT_PREFIX}if`,
+      prompt: s.placementQ1,
+      snippet: snippet(`age = 15\n\nif (age >= 18) {\n  show("Welcome!")\n} else {\n  show("Sorry, not yet.")\n}`),
+      options: ['Welcome!', 'Sorry, not yet.', s.placementBoth],
+      correct: 1,
+      explanation: s.placementE1,
+      skill: 20
+    }),
+    shuffledChoice({
+      ...base,
+      id: `${PLACEMENT_PREFIX}loop`,
+      prompt: s.placementQ2,
+      snippet: snippet(
+        `function pick(prices) {\n  let total = 0\n  for (const p of prices) {\n    if (p > 10) total = total + p\n  }\n  return total\n}\n\npick([5, 20, 10, 30])`
+      ),
+      options: ['50', '60', '65', '2'],
+      correct: 0,
+      explanation: s.placementE2,
+      mono: true,
+      skill: 45
+    }),
+    shuffledChoice({
+      ...base,
+      id: `${PLACEMENT_PREFIX}closure`,
+      prompt: s.placementQ3,
+      snippet: snippet(
+        `function once(fn) {\n  let saved\n  return (x) => (saved ??= fn(x))\n}\n\nconst double = once((n) => n * 2)\ndouble(3)\ndouble(10)`
+      ),
+      options: ['6', '20', '10', 'undefined'],
+      correct: 0,
+      explanation: s.placementE3,
+      mono: true,
+      skill: 70
+    })
+  ]
+}
+
+/**
+ * Guess the architecture before reading any of it, then see the real big
+ * picture. The first warm-up someone ever plays also places them.
+ */
+export function buildWarmupLesson(
+  overview: Overview,
+  diff: DiffSummary | null,
+  s: Strings,
+  opts: { placement?: boolean } = {}
+): Exercise[] {
+  const rounds = buildArchRounds(overview, diff, s)
+  const items: Exercise[] = opts.placement ? placementItems(s) : []
+  if (rounds.length > 0) {
+    items.push({
       kind: 'learn',
       id: `${WARMUP_ID}/intro`,
       eyebrow: s.eyebrowWarmup,
       title: s.warmupTitle,
       body: s.warmupBody
-    }
-  ]
+    })
+  }
   for (const r of rounds) {
     if (r.kind === 'scale') {
       items.push({
@@ -659,6 +926,10 @@ export function buildWarmupLesson(overview: Overview, diff: DiffSummary | null, 
     aside: overview.why ? { label: s.whyLabel, text: overview.why } : undefined,
     marks: [ARCH_DONE_KEY]
   })
+  const picture = validDiagram(overview.diagram)
+  if (picture) {
+    items.push({ kind: 'diagram', id: `${WARMUP_ID}/diagram`, eyebrow: s.eyebrowPicture, title: picture.caption, diagram: picture })
+  }
   return items
 }
 
@@ -673,9 +944,11 @@ function allGraded(
   const out = buildWarmupLesson(overview, diff, s).filter(isGraded)
   overview.sections.forEach((plan, i) => {
     const section = sections[plan.id]
-    if (section) out.push(...buildSectionLesson(plan, section, loaded, i, s).filter(isGraded))
+    if (!section) return
+    // A mistake made at one level has to stay fixable after moving to another.
+    for (const level of LEVELS) out.push(...buildSectionLesson(plan, section, loaded, i, s, level).filter(isGraded))
   })
-  return out
+  return uniqueBy(out, (ex) => ex.id)
 }
 
 /** A practice lesson from the items the reader missed and hasn't fixed yet. */

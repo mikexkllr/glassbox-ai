@@ -4,7 +4,9 @@ import type { SectionPlan } from '@shared/types'
 import { useStore } from '../store'
 import { useGame, DAILY_GOAL_XP } from '../game/store'
 import { cn } from '../lib/files'
-import { WARMUP_ID, buildWarmupLesson, doneKey, outstandingMistakes, perfectKey, practiceCount } from '../lib/lessons'
+import { CODEBASE_TOPIC, type LearnerLevel } from '@shared/types'
+import { LEVELS, activeLevel } from '../lib/learner'
+import { WARMUP_ID, doneKey, outstandingMistakes, perfectKey, practiceCount } from '../lib/lessons'
 import { useStrings, type Strings } from '../lib/i18n'
 import AgentStatus from './AgentStatus'
 import OverviewCard from './OverviewCard'
@@ -62,13 +64,10 @@ export default function LearnPath({
   const [bigPicture, setBigPicture] = useState(false)
   const topicMode = diff?.mode === 'topic'
 
-  const hasWarmup = useMemo(() => !!overview && buildWarmupLesson(overview, diff, t).length > 0, [overview, diff, t])
-
   const nodes = useMemo<PathNode[]>(() => {
     if (!overview) return []
     const out: PathNode[] = []
-    if (hasWarmup)
-      out.push({ id: WARMUP_ID, kind: 'warmup', title: t.warmupNode, sub: t.warmupNodeSub, status: 'locked' })
+    out.push({ id: WARMUP_ID, kind: 'warmup', title: t.warmupNode, sub: t.warmupNodeSub, status: 'locked' })
     overview.sections.forEach((plan, index) =>
       out.push({ id: plan.id, kind: 'section', title: plan.title, sub: plan.teaser, plan, index, status: 'locked' })
     )
@@ -90,7 +89,7 @@ export default function LearnPath({
       status: current ? 'locked' : 'current'
     })
     return out
-  }, [overview, rewarded, hasWarmup, topicMode, t])
+  }, [overview, rewarded, topicMode, t])
 
   const lessons = nodes.filter((n) => n.kind !== 'finale')
   const doneCount = lessons.filter((n) => n.status === 'done').length
@@ -167,7 +166,7 @@ export default function LearnPath({
             <div className="flex items-start gap-4">
               <div className="min-w-0 flex-1">
                 <div className="text-[12px] font-extrabold uppercase tracking-[0.14em] opacity-70">
-                  {topicMode ? t.yourQuestion : `${diff?.base} → ${diff?.feature}`}
+                  {diff?.topic === CODEBASE_TOPIC ? t.yourCodebase : topicMode ? t.yourQuestion : `${diff?.base} → ${diff?.feature}`}
                 </div>
                 <h1 className="mt-1 text-[22px] font-black leading-tight">{overview.title}</h1>
                 <p className="mt-1.5 text-[14px] font-medium leading-snug opacity-80">
@@ -207,7 +206,7 @@ export default function LearnPath({
                     >
                       <div
                         className={cn(
-                          'truncate text-[14px] font-bold',
+                          'line-clamp-2 text-[14px] font-bold leading-snug',
                           n.status === 'locked' ? 'text-ink-600' : 'text-gray-100'
                         )}
                       >
@@ -482,6 +481,8 @@ function Rail({
         </Btn>
       </Card>
 
+      <LevelCard />
+
       {!topicMode && (
         <Card>
           <div className="text-[15px] font-extrabold text-white">{t.verdictTitle}</div>
@@ -511,6 +512,33 @@ function Rail({
         </div>
       </Card>
     </aside>
+  )
+}
+
+/** What the app thinks of your code reading — shown openly, and yours to overrule. */
+function LevelCard() {
+  const t = useStrings()
+  const learner = useGame((s) => s.learner)
+  const setOverride = useGame((s) => s.setLearnerOverride)
+  const level = activeLevel(learner)
+  return (
+    <Card>
+      <div className="text-[15px] font-extrabold text-white">{t.levelTitle}</div>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-gray-400">{t.levelPlan[level]}</p>
+      <select
+        aria-label={t.levelTitle}
+        value={learner.override ?? 'auto'}
+        onChange={(e) => setOverride(e.target.value === 'auto' ? null : (e.target.value as LearnerLevel))}
+        className="select no-drag mt-3"
+      >
+        <option value="auto">{t.levelAuto(t.levelNames[learner.level])}</option>
+        {LEVELS.map((l) => (
+          <option key={l} value={l}>
+            {t.levelNames[l]}
+          </option>
+        ))}
+      </select>
+    </Card>
   )
 }
 

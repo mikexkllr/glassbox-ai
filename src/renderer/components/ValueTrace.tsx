@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { TraceableValue } from '@shared/types'
 import { cn } from '../lib/files'
@@ -24,7 +25,7 @@ export default function ValueTrace({ value, active, stepIndex, onActivate, onSte
         <span className="text-glass-accent2">⟿</span>
         <span className="font-mono text-[13px] text-glass-accent2">{value.name}</span>
         <span className="truncate text-[12px] text-ink-600">— {value.description}</span>
-        <span className="ml-auto text-[11px] text-ink-600">{active ? '▾' : 'trace ▸'}</span>
+        <span className="ml-auto text-[11px] text-ink-600">{active ? '▾' : tr('trace ▸')}</span>
       </button>
 
       <AnimatePresence initial={false}>
@@ -41,17 +42,17 @@ export default function ValueTrace({ value, active, stepIndex, onActivate, onSte
                 disabled={stepIndex <= 0}
                 onClick={() => onStep(Math.max(0, stepIndex - 1))}
               >
-                ◀ prev
+                {tr('◀ prev')}
               </button>
               <div className="text-[11px] text-ink-600">
-                step {stepIndex + 1} / {steps.length}
+                {tr('step')} {stepIndex + 1} / {steps.length}
               </div>
               <button
                 className="no-drag rounded bg-ink-800 px-2 py-1 text-[11px] hover:bg-ink-700 disabled:opacity-40"
                 disabled={stepIndex >= steps.length - 1}
                 onClick={() => onStep(Math.min(steps.length - 1, stepIndex + 1))}
               >
-                next ▶
+                {tr('next ▶')}
               </button>
               {cur?.exampleValue !== undefined && (
                 <AnimatePresence mode="wait">

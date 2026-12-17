@@ -1,13 +1,15 @@
-import { useMemo } from 'react'
+import { useSay } from '../lib/i18n'
+import { useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../store'
 import { useGame, rankTitle } from '../game/store'
 import { play } from '../game/sfx'
 import { cn } from '../lib/files'
 import BranchPicker, { BranchFetchButton, BranchSync } from './BranchPicker'
-import { PROVIDER_LABELS } from '@shared/types'
+import { CODEBASE_TOPIC, PROVIDER_LABELS, type CourseSummary } from '@shared/types'
 
 export default function Onboarding() {
+  const say = useSay()
   const repoPath = useStore((s) => s.repoPath)
   const branches = useStore((s) => s.branches)
   const base = useStore((s) => s.base)
@@ -26,7 +28,11 @@ export default function Onboarding() {
   const startPr = useStore((s) => s.startWalkthrough)
   const startTopic = useStore((s) => s.startTopicJourney)
   const openSettings = useStore((s) => s.openSettings)
-  const start = journeyMode === 'topic' ? startTopic : startPr
+  const start = journeyMode === 'pr' ? startPr : startTopic
+  const courses = useStore((s) => s.courses)
+  const loadCourses = useStore((s) => s.loadCourses)
+  const resume = useStore((s) => s.resumeCourse)
+  useEffect(() => void loadCourses(), [])
 
   const coins = useGame((s) => s.coins)
   const xp = useGame((s) => s.xp)
@@ -38,7 +44,7 @@ export default function Onboarding() {
   const ready =
     !!repoPath &&
     !busy &&
-    (journeyMode === 'topic' ? topic.trim().length > 0 && !!base : !!base && !!feature)
+    (journeyMode === 'pr' ? !!base && !!feature : !!base && (journeyMode === 'codebase' || topic.trim().length > 0))
   const returning = xp > 0 || coins > 0
 
   return (
@@ -48,8 +54,8 @@ export default function Onboarding() {
 
       <div className="drag h-10 w-full flex-none" />
 
-      <div className="relative z-10 flex flex-1 items-center justify-center p-8">
-        <div className="w-full max-w-xl">
+      <div className="relative z-10 flex min-h-0 flex-1 justify-center overflow-y-auto p-8">
+        <div className="my-auto w-full max-w-xl">
           {/* ── hero ───────────────────────────────────────────── */}
           <motion.div
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
@@ -65,9 +71,9 @@ export default function Onboarding() {
               </span>
             </h1>
             <p className="mt-2 text-[14.5px] font-medium leading-relaxed text-gray-300">
-              don't read the diff like a caveman 🗿
+              {say('learn your own codebase,', 'lern deine eigene Codebase,')} <span className="text-glass-accent2">{say('one bite-sized lesson at a time', 'Häppchen für Häppchen')}</span>
               <br />
-              <span className="text-glass-accent2">turn the PR into a game</span> &amp; actually <span className="text-glass-warm">get it</span> 🧠✨
+              {say('no coding experience needed — it adapts to you', 'ganz ohne Vorwissen — es passt sich dir an')} 🧠✨
             </p>
 
             {returning && (
@@ -79,16 +85,18 @@ export default function Onboarding() {
               >
                 <Stat emoji="🏅" label={`Lv.${level}`} sub={rankTitle(level)} />
                 <span className="h-4 w-px bg-ink-700" />
-                <Stat emoji="🪙" label={coins.toLocaleString()} sub="coins" />
+                <Stat emoji="🪙" label={coins.toLocaleString()} sub={say('coins', 'Münzen')} />
                 {streak > 0 && (
                   <>
                     <span className="h-4 w-px bg-ink-700" />
-                    <Stat emoji="🔥" label={`${streak}d`} sub="streak" />
+                    <Stat emoji="🔥" label={`${streak}d`} sub={say('streak', 'Serie')} />
                   </>
                 )}
               </motion.div>
             )}
           </motion.div>
+
+          {courses.length > 0 && <Continue courses={courses} busy={busy} onResume={resume} />}
 
           {/* ── setup card ─────────────────────────────────────── */}
           <motion.div
@@ -97,7 +105,7 @@ export default function Onboarding() {
             transition={{ delay: 0.1 }}
             className="rounded-2xl border border-ink-700/80 bg-ink-850/60 p-5 shadow-2xl shadow-glass-accent/5 backdrop-blur-xl"
           >
-            <Step n={1} label="drop a repo 📁">
+            <Step n={1} label={say('drop a repo 📁', 'wähl ein Repo 📁')}>
               <button
                 onClick={() => {
                   if (sfxOn) play('whoosh')
@@ -116,19 +124,20 @@ export default function Onboarding() {
                     <span className="text-ink-600">— {repoPath}</span>
                   </span>
                 ) : (
-                  <span className="text-ink-600">tap to pick a local git repo… we cook from here 👨‍🍳</span>
+                  <span className="text-ink-600">{say('tap to pick a local git repo… we cook from here 👨‍🍳', 'tippe, um ein lokales Git-Repo zu wählen… den Rest kochen wir 👨‍🍳')}</span>
                 )}
               </button>
             </Step>
 
             {repoPath && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
-                <Step n={2} label="pick your quest 🧭" aside={<BranchFetchButton />}>
+                <Step n={2} label={say('pick your quest 🧭', 'wähl deine Quest 🧭')} aside={<BranchFetchButton />}>
                   <div className="mb-2 flex items-center gap-1 rounded-full border border-ink-700 bg-ink-900/60 p-0.5">
                     {(
                       [
-                        { m: 'pr' as const, label: '⚔️ compare branches' },
-                        { m: 'topic' as const, label: '❓ ask a question' }
+                        { m: 'codebase' as const, label: say('🎓 whole codebase', '🎓 ganze Codebase') },
+                        { m: 'pr' as const, label: say('⚔️ a change', '⚔️ eine Änderung') },
+                        { m: 'topic' as const, label: say('❓ a question', '❓ eine Frage') }
                       ]
                     ).map(({ m, label }) => (
                       <button
@@ -148,9 +157,9 @@ export default function Onboarding() {
                     branches.length > 0 && (
                       <>
                         <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                          <BranchPicker label="base — what you got" value={base} onChange={setBase} />
+                          <BranchPicker label={say('base — what you got', 'Basis — was du hast')} value={base} onChange={setBase} />
                           <span className="pb-2 text-[16px]">🆚</span>
-                          <BranchPicker label="feature — the new sauce" value={feature} onChange={setFeature} />
+                          <BranchPicker label={say('feature — the new sauce', 'Feature — das Neue')} value={feature} onChange={setFeature} />
                         </div>
                         <BranchSync names={[base, feature]} />
                       </>
@@ -159,10 +168,11 @@ export default function Onboarding() {
                     <>
                       {branches.length > 0 && (
                         <div className="mb-2">
-                          <BranchPicker label="branch to ask about" value={base} onChange={setBase} />
+                          <BranchPicker label={journeyMode === 'codebase' ? say('branch to learn', 'Branch zum Lernen') : say('branch to ask about', 'Branch für deine Frage')} value={base} onChange={setBase} />
                           <BranchSync names={[base]} />
                         </div>
                       )}
+                      {journeyMode === 'topic' && (<>
                       <input
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
@@ -172,11 +182,11 @@ export default function Onboarding() {
                             start()
                           }
                         }}
-                        placeholder="how does authentication work? where do requests get validated? …"
+                        placeholder={say('how does authentication work? where do requests get validated? …', 'Wie funktioniert der Login? Wo werden Anfragen geprüft? …')}
                         className="no-drag w-full rounded-xl border border-ink-600 bg-ink-900/60 px-4 py-3 text-[14px] text-gray-100 placeholder:text-ink-600 focus:border-glass-accent/60 focus:outline-none"
                       />
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        {TOPIC_IDEAS.map((t) => (
+                        {TOPIC_IDEAS.map(([en, de]) => say(en, de)).map((t) => (
                           <button
                             key={t}
                             onClick={() => setTopic(t)}
@@ -186,8 +196,11 @@ export default function Onboarding() {
                           </button>
                         ))}
                       </div>
-                      <p className="mt-1.5 text-[11px] text-ink-600">
-                        we'll build a guided journey through the code that answers it 🧠
+                      </>)}
+                      <p className="mt-2 text-[12.5px] text-ink-600">
+                        {journeyMode === 'codebase'
+                          ? say('a course from zero: what the project does, how it runs, then every important part 🧠', 'ein Kurs von null: was das Projekt macht, wie es läuft, dann jeder wichtige Teil 🧠')
+                          : say("we'll build a course through the code that answers it 🧠", 'wir bauen dir einen Kurs durch den Code, der sie beantwortet 🧠')}
                       </p>
                     </>
                   )}
@@ -222,23 +235,23 @@ export default function Onboarding() {
                 )}
                 <span className="relative">
                   {busy
-                    ? journeyMode === 'topic'
-                      ? 'scouting the code… 🔭'
-                      : 'cooking the diff… 🍳'
+                    ? journeyMode !== 'pr'
+                      ? say('scouting the code… 🔭', 'erkunde den Code… 🔭')
+                      : say('cooking the diff… 🍳', 'koche den Diff… 🍳')
                     : ready
-                      ? "let's gooo 🚀"
+                      ? say("let's gooo 🚀", "los geht's 🚀")
                       : !repoPath
-                        ? 'pick a repo first 👆'
+                        ? say('pick a repo first 👆', 'erst ein Repo wählen 👆')
                         : journeyMode === 'topic'
-                          ? 'type a question 👆'
-                          : 'pick the branches 👆'}
+                          ? say('type a question 👆', 'stell eine Frage 👆')
+                          : say('pick the branches 👆', 'wähl die Branches 👆')}
                 </span>
               </motion.button>
               <button
                 onClick={() => openSettings(true)}
                 className="no-drag rounded-xl border border-ink-700 px-4 py-3.5 text-[13px] text-gray-300 transition-colors hover:border-glass-accent/50 hover:text-white"
               >
-                ⚙ {settings ? PROVIDER_LABELS[settings.provider] : 'Settings'}
+                ⚙ {settings ? PROVIDER_LABELS[settings.provider] : say('Settings', 'Einstellungen')}
               </button>
             </div>
           </motion.div>
@@ -248,6 +261,46 @@ export default function Onboarding() {
       </div>
 
       <Ticker />
+    </div>
+  )
+}
+
+function Continue({ courses, busy, onResume }: { courses: CourseSummary[]; busy: boolean; onResume: (key: string) => void }) {
+  const say = useSay()
+  return (
+    <div className="mb-4">
+      <div className="mb-2 text-[12.5px] font-semibold text-gray-200">{say('keep going ▶', 'weitermachen ▶')}</div>
+      <div className="grid grid-cols-1 gap-2">
+        {courses.slice(0, 3).map((c) => {
+          const pct = c.total ? Math.round((c.done / c.total) * 100) : 0
+          const repo = c.repoPath.split(/[\\/]/).pop()
+          const what = c.mode === 'pr' ? `${c.base} → ${c.feature}` : c.topic === CODEBASE_TOPIC ? say('whole codebase', 'ganze Codebase') : c.topic
+          return (
+            <button
+              key={c.key}
+              type="button"
+              disabled={busy}
+              onClick={() => onResume(c.key)}
+              className="no-drag flex items-center gap-4 rounded-xl border border-ink-700 bg-ink-850/70 px-4 py-3 text-left backdrop-blur transition-colors hover:border-glass-accent2/60 disabled:opacity-60"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14.5px] font-bold text-white">{c.title}</span>
+                <span className="block truncate text-[12.5px] text-gray-400">
+                  {repo} · {what}
+                </span>
+              </span>
+              <span className="w-28 flex-none">
+                <span className="block text-right text-[12px] font-bold text-gray-300">
+                  {c.done}/{c.total} {say('lessons', 'Lektionen')}
+                </span>
+                <span className="mt-1 block h-2 overflow-hidden rounded-full bg-ink-800">
+                  <span className="block h-full rounded-full bg-glass-accent2" style={{ width: `${pct}%` }} />
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -306,32 +359,33 @@ function Stat({ emoji, label, sub }: { emoji: string; label: string; sub: string
 }
 
 const TOPIC_IDEAS = [
-  'how does auth work?',
-  'what happens on startup?',
-  'how is state managed?',
-  'where does data get persisted?'
+  ['how does auth work?', 'wie funktioniert der Login?'],
+  ['what happens on startup?', 'was passiert beim Start?'],
+  ['how is state managed?', 'wie wird der Zustand verwaltet?'],
+  ['where does data get persisted?', 'wo werden Daten gespeichert?']
 ]
 
 const PERKS = [
-  { emoji: '🎯', text: 'predict the code' },
-  { emoji: '✅', text: 'instant feedback' },
-  { emoji: '🔁', text: 'mistakes come back' },
-  { emoji: '🔥', text: 'daily streak' }
+  { emoji: '🎯', en: 'fits your level', de: 'passt zu deinem Level' },
+  { emoji: '💬', en: 'a tutor in every lesson', de: 'Tutor in jeder Lektion' },
+  { emoji: '🔁', en: 'mistakes come back', de: 'Fehler kommen wieder' },
+  { emoji: '🔥', en: 'daily streak', de: 'tägliche Serie' }
 ]
 
 function PerkRow() {
+  const say = useSay()
   return (
-    <div className="mt-4 flex items-center justify-center gap-2">
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
       {PERKS.map((p, i) => (
         <motion.div
-          key={p.text}
+          key={say(p.en, p.de)}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 + i * 0.07 }}
-          className="flex items-center gap-1.5 rounded-full border border-ink-700/70 bg-ink-900/50 px-3 py-1 text-[11.5px] text-gray-300 backdrop-blur"
+          className="whitespace-nowrap flex items-center gap-1.5 rounded-full border border-ink-700/70 bg-ink-900/50 px-3 py-1 text-[11.5px] text-gray-300 backdrop-blur"
         >
           <span>{p.emoji}</span>
-          {p.text}
+          {say(p.en, p.de)}
         </motion.div>
       ))}
     </div>

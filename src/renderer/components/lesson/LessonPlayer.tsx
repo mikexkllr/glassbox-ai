@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import type { ScoreResult } from '@shared/types'
+import type { LearnerLevel, ScoreResult } from '@shared/types'
 import { useStore } from '../../store'
 import { useGame } from '../../game/store'
 import { play } from '../../game/sfx'
 import { cn } from '../../lib/files'
 import {
+  PLACEMENT_PREFIX,
   WARMUP_ID,
   buildPracticeLesson,
   buildSectionLesson,
   buildWarmupLesson,
+  difficultyOf,
   doneKey,
   grade,
   isGraded,
@@ -19,9 +21,12 @@ import {
   outstandingMistakes,
   perfectKey,
   reshuffle,
+  stepCount,
   type Exercise,
   type Response
 } from '../../lib/lessons'
+import { PLACEMENT_STEP, activeLevel } from '../../lib/learner'
+import { explainError, screenOf } from '../../lib/tutor'
 import { useStrings, type Strings } from '../../lib/i18n'
 import AgentStatus from '../AgentStatus'
 import CodingChallenge from '../CodingChallenge'
@@ -37,7 +42,10 @@ import {
   OrderEx,
   TapLineEx
 } from './Exercises'
-import { Btn } from './ui'
+import Glint, { type Mood } from './Glint'
+import { DiagramCard, TapNodeEx, TraceCard, WalkCard, WhatIfCard } from './Interactive'
+import TutorPanel, { useTutor } from './Tutor'
+import { Btn, RichText } from './ui'
 
 export type LessonRef = { kind: 'warmup' } | { kind: 'section'; planId: string } | { kind: 'practice' }
 
@@ -48,7 +56,12 @@ interface QItem {
   retry: boolean
 }
 
+/** How often a missed question returns within one lesson. */
+const MAX_RETRIES = 2
+
 interface Feedback {
+  /** Missed for the last time today — it waits in Practice now. */
+  letGo?: boolean
   tone: 'right' | 'wrong' | 'neutral'
   title: string
   answer?: string
@@ -65,6 +78,8 @@ interface Results {
   streak: number
   extended: boolean
   goalReached: boolean
+  /** Set when the lesson showed us something new about how they read code. */
+  level?: { now: LearnerLevel; kind: 'placed' | 'up' | 'down' }
 }
 
 const praise = (t: Strings) => t.praise[Math.floor(Math.random() * t.praise.length)]
@@ -101,6 +116,11 @@ export default function LessonPlayer({
   const completeLesson = useGame((s) => s.completeLesson)
   const pushFx = useGame((s) => s.pushFx)
   const sfxOn = useGame((s) => s.sfxOn)
+  const observeAnswer = useGame((s) => s.observeAnswer)
+  const finishPlacement = useGame((s) => s.finishPlacement)
+  const level = useGame((s) => activeLevel(s.learner))
+  const levelAtStart = useRef(level)
+  const placing = useRef(false)
 
   const plans = overview?.sections ?? []
   const planIdx = lesson.kind === 'section' ? plans.findIndex((p) => p.id === lesson.planId) : -1
@@ -120,6 +140,7 @@ export default function LessonPlayer({
   const [scoring, setScoring] = useState(false)
   const [results, setResults] = useState<Results | null>(null)
   const [quitOpen, setQuitOpen] = useState(false)
+  const [tutorOpen, setTutorOpen] = useState(false)
   const stats = useRef({ answers: 0, right: 0, firstTry: 0, retried: 0 })
   const startedAt = useRef(Date.now())
   // Replaying a finished lesson still teaches, but shouldn't farm a full payout.
@@ -139,12 +160,14 @@ export default function LessonPlayer({
   useEffect(() => {
     if (queue || !overview) return
     let items: Exercise[] | null = null
-    if (lesson.kind === 'warmup') items = buildWarmupLesson(overview, diff, t)
-    else if (lesson.kind === 'practice')
+    if (lesson.kind === 'warmup') {
+      placing.current = !useGame.getState().learner.placed
+      items = buildWarmupLesson(overview, diff, t, { placement: placing.current })
+    } else if (lesson.kind === 'practice')
       items = buildPracticeLesson(outstandingMistakes(useGame.getState().rewarded), overview, sections, diff, t)
     else if (plan && section) {
       const loaded = plans.map((p) => sections[p.id]).filter(Boolean)
-      items = buildSectionLesson(plan, section, loaded, planIdx, t)
+      items = buildSectionLesson(plan, section, loaded, planIdx, t, levelAtStart.current)
     }
     if (!items) return
     setQueue(items.map((ex) => ({ ex, key: `${ex.id}#0`, retry: false })))
@@ -156,13 +179,33 @@ export default function LessonPlayer({
   const ex = item?.ex ?? null
   const locked = fb !== null
 
+  // Screens that unfold keep their position in `response`; Continue walks it.
+  const steps = ex ? stepCount(ex) : 1
+  const step = typeof response === 'number' && steps > 1 ? Math.min(response, steps - 1) : 0
+  const unfolding = steps > 1 && step < steps - 1
+
+  const asked = { answered: locked, correct: verdict ?? undefined }
+  const lessonTitle = plan?.title ?? (lesson.kind === 'warmup' ? t.warmupNode : t.practiceTitle)
+  const tutor = useTutor(ex ? screenOf(ex, response, lessonTitle, asked) : null, level)
+  const mood: Mood = tutor.busy ? 'thinking' : fb?.tone === 'right' ? 'happy' : fb?.tone === 'wrong' ? 'oops' : 'idle'
+
+  /** Only a first attempt says how well someone reads; replays and retries say they remember. */
+  const learnFrom = (e: Exercise, result: number) => {
+    const d = difficultyOf(e)
+    if (d === null || item?.retry || replay.current || lesson.kind === 'practice') return
+    const placement = e.id.startsWith(PLACEMENT_PREFIX)
+    observeAnswer(d, result, placement ? PLACEMENT_STEP : undefined)
+    if (placement && !queue?.slice(pos + 1).some((q) => q.ex.id.startsWith(PLACEMENT_PREFIX))) finishPlacement()
+  }
+
   const complete = (e: Exercise) => {
     setDoneIds((d) => (d.includes(e.id) ? d : [...d, e.id]))
     e.marks?.forEach((k) => mark(k))
   }
 
-  const resolveGraded = (correct: boolean, answer?: string) => {
+  const resolveGraded = (correct: boolean, answer?: string, result = correct ? 1 : 0) => {
     if (!item || !ex) return
+    learnFrom(ex, result)
     stats.current.answers++
     setVerdict(correct)
     if (correct) {
@@ -184,8 +227,12 @@ export default function LessonPlayer({
       return
     }
     mark(missKey(ex.id))
-    setQueue((q) => (q ? [...q, { ex: reshuffle(ex), key: `${ex.id}#${q.length}`, retry: true }] : q))
-    setFb({ tone: 'wrong', title: t.notQuite, answer, explanation: explanationOf(ex) })
+    // A question that won't stick today goes to Practice (the miss above keeps it there):
+    // the same one over and over teaches nothing, and a lesson has to be finishable.
+    const letGo = !!queue && queue.filter((q) => q.retry && q.ex.id === ex.id).length >= MAX_RETRIES
+    if (letGo) setDoneIds((d) => (d.includes(ex.id) ? d : [...d, ex.id]))
+    else setQueue((q) => (q ? [...q, { ex: reshuffle(ex), key: `${ex.id}#${q.length}`, retry: true }] : q))
+    setFb({ tone: 'wrong', title: t.notQuite, answer, explanation: explanationOf(ex), letGo })
   }
 
   const check = async () => {
@@ -196,13 +243,14 @@ export default function LessonPlayer({
       setScoring(true)
       let score: ScoreResult | undefined
       try {
-        score = await window.glassbox.scoreAnswer(diff, ex.prompt, ex.answer, text)
+        score = await window.glassbox.scoreAnswer(diff, ex.prompt, ex.answer, text, level)
       } catch {
         score = undefined
       }
       setScoring(false)
       complete(ex)
       const good = !!score && score.score >= 60
+      if (score) learnFrom(ex, score.score / 100)
       if (sfxOn) play(good ? 'correct' : 'reveal')
       setVerdict(good)
       setFb({
@@ -229,6 +277,12 @@ export default function LessonPlayer({
     }
     setResponse(null)
     resolveGraded(false, grade(ex, null).answer)
+  }
+
+  /** Continue: the next stop of an unfolding screen, or the next screen. */
+  const advance = () => {
+    if (unfolding && !locked) setResponse(step + 1)
+    else next()
   }
 
   const next = () => {
@@ -259,7 +313,16 @@ export default function LessonPlayer({
     if (lesson.kind === 'warmup') unlock('recon')
     if (sfxOn) play('levelup')
     pushFx({ kind: 'confetti' })
-    setResults({ ...pay, accuracy, ms: Date.now() - startedAt.current, perfect, ...r })
+    setTutorOpen(false)
+    const now = activeLevel(useGame.getState().learner)
+    const was = levelAtStart.current
+    const rank: LearnerLevel[] = ['new', 'some', 'fluent']
+    const change = placing.current
+      ? { now, kind: 'placed' as const }
+      : now !== was
+        ? { now, kind: rank.indexOf(now) > rank.indexOf(was) ? ('up' as const) : ('down' as const) }
+        : undefined
+    setResults({ ...pay, accuracy, ms: Date.now() - startedAt.current, perfect, ...r, level: change })
   }
 
   const requestQuit = () => {
@@ -272,6 +335,8 @@ export default function LessonPlayer({
     !locked &&
     (ex.kind === 'choice' || ex.kind === 'tapline'
       ? typeof response === 'number'
+      : ex.kind === 'tapnode'
+        ? typeof response === 'string'
       : ex.kind === 'order'
         ? Array.isArray(response) && response.length === ex.items.length
         : ex.kind === 'blank'
@@ -281,6 +346,12 @@ export default function LessonPlayer({
             : false)
 
   // One listener; the handler is refreshed every render so it never sees stale state.
+  // Each screen starts at its top, however far down the last one was read.
+  const scroller = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 })
+  }, [pos])
+
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {})
   onKey.current = (e) => {
     if (quitOpen) {
@@ -301,12 +372,23 @@ export default function LessonPlayer({
       return
     }
     if (tag === 'INPUT') return
-    if (e.key === 'Escape') return requestQuit()
+    // Esc closes what's on top: the tutor first, the lesson only after that.
+    if (e.key === 'Escape') return tutorOpen ? setTutorOpen(false) : requestQuit()
     if (!ex) return
     if (e.key === 'Enter') {
       e.preventDefault()
-      if (locked || isTeaching(ex)) next()
+      if (locked || isTeaching(ex)) advance()
       else if (ready) void check()
+      return
+    }
+    if (steps > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault()
+      setResponse(Math.max(0, Math.min(steps - 1, step + (e.key === 'ArrowRight' ? 1 : -1))))
+      return
+    }
+    if (e.key === '?') {
+      e.preventDefault()
+      setTutorOpen(true)
       return
     }
     const n = Number(e.key)
@@ -358,7 +440,7 @@ export default function LessonPlayer({
                 initial={{ scale: 0.6, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="no-drag text-[12px] font-extrabold uppercase tracking-wide text-glass-warm"
+                className="no-drag whitespace-nowrap text-[12px] font-extrabold uppercase tracking-wide text-glass-warm"
               >
                 {t.inARow(inRow)}
               </motion.span>
@@ -371,13 +453,16 @@ export default function LessonPlayer({
         <ResultsScreen
           results={results}
           practice={lesson.kind === 'practice'}
+          warmup={lesson.kind === 'warmup'}
           sectionId={lesson.kind === 'section' ? lesson.planId : null}
           onContinue={onExit}
           onHunt={onHunt}
         />
       ) : (
-        <>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="relative min-h-0 flex-1">
+          <div ref={scroller} className="h-full overflow-y-auto">
             <div className="mx-auto max-w-[720px] px-6 pb-10 pt-8">
               {!queue ? (
                 <Preparing
@@ -385,7 +470,7 @@ export default function LessonPlayer({
                   teaser={plan?.teaser}
                   index={planIdx}
                   scope={plan?.id}
-                  error={live && !live.busy ? live.error : undefined}
+                  error={live && !live.busy && live.error ? explainError(live.error, t) : undefined}
                   onRetry={plan ? () => void retrySection(plan) : undefined}
                   onBack={onExit}
                 />
@@ -417,11 +502,13 @@ export default function LessonPlayer({
                         ex={ex}
                         response={response}
                         setResponse={setResponse}
+                        step={step}
                         locked={locked}
                         correct={verdict}
                         onMatchDone={(mistakes) => {
                           setResponse({ mistakes })
-                          resolveGraded(mistakes === 0)
+                          const pairs = ex.kind === 'match' ? ex.pairs.length : 1
+                          resolveGraded(mistakes === 0, undefined, Math.max(0, 1 - mistakes / pairs))
                         }}
                       />
                     </motion.div>
@@ -429,6 +516,19 @@ export default function LessonPlayer({
                 )
               )}
             </div>
+          </div>
+          {ex && !tutorOpen && (
+            <button
+              type="button"
+              onClick={() => setTutorOpen(true)}
+              title={`${t.tutorOpen} (?)`}
+              aria-label={t.tutorOpen}
+              className="no-drag absolute bottom-4 right-5 flex flex-col items-center gap-1 rounded-2xl px-2 py-1.5 transition-transform hover:scale-105"
+            >
+              <Glint mood={mood} size={58} />
+              <span className="rounded-full bg-ink-850 px-2.5 py-0.5 text-[12px] font-bold text-gray-200">{t.tutorAskShort}</span>
+            </button>
+          )}
           </div>
 
           {queue && queue.length > 0 && ex && (
@@ -439,11 +539,19 @@ export default function LessonPlayer({
               scoring={scoring}
               retriesLeft={retriesLeft}
               onCheck={() => void check()}
-              onNext={next}
+              onNext={advance}
               onShowMe={showMe}
+              unfolding={unfolding}
+              onSkip={next}
+              onAskWhy={() => {
+                setTutorOpen(true)
+                void tutor.ask('why-wrong')
+              }}
             />
           )}
-        </>
+        </div>
+        {tutorOpen && ex && <TutorPanel tutor={tutor} ex={ex} verdict={asked} onClose={() => setTutorOpen(false)} />}
+        </div>
       )}
 
       {quitOpen && (
@@ -474,11 +582,13 @@ function ExerciseView({
   ex,
   response,
   setResponse,
+  step,
   locked,
   correct,
   onMatchDone
 }: {
   ex: Exercise
+  step: number
   response: Response
   setResponse: (r: Response) => void
   locked: boolean
@@ -493,6 +603,16 @@ function ExerciseView({
       return <MiniCard ex={ex} />
     case 'learn':
       return <LearnCard ex={ex} />
+    case 'diagram':
+      return <DiagramCard ex={ex} step={step} setResponse={setResponse} />
+    case 'walk':
+      return <WalkCard ex={ex} step={step} setResponse={setResponse} />
+    case 'trace':
+      return <TraceCard ex={ex} step={step} setResponse={setResponse} />
+    case 'whatif':
+      return <WhatIfCard ex={ex} />
+    case 'tapnode':
+      return <TapNodeEx ex={ex} {...props} />
     case 'learn-chunk':
       return <LearnChunkCard chunk={ex.chunk} explanations={ex.explanations} />
     case 'choice':
@@ -524,7 +644,10 @@ function Footer({
   retriesLeft,
   onCheck,
   onNext,
-  onShowMe
+  onShowMe,
+  unfolding,
+  onSkip,
+  onAskWhy
 }: {
   ex: Exercise
   fb: Feedback | null
@@ -534,6 +657,10 @@ function Footer({
   onCheck: () => void
   onNext: () => void
   onShowMe: () => void
+  /** This screen has more stops; Continue moves through them. */
+  unfolding: boolean
+  onSkip: () => void
+  onAskWhy: () => void
 }) {
   const t = useStrings()
   const teaching = isTeaching(ex)
@@ -561,28 +688,38 @@ function Footer({
               {fb.answer && (
                 <div className="mt-1 text-[14.5px] leading-relaxed text-gray-100">
                   <span className={cn('font-bold', tone.text)}>{t.correctAnswer}</span>
-                  <span className="whitespace-pre-line">{fb.answer}</span>
+                  <span className="whitespace-pre-line"><RichText text={fb.answer} /></span>
                 </div>
               )}
               {fb.score && (
                 <div className="mt-1 space-y-0.5 text-[13.5px] leading-relaxed">
-                  {fb.score.good && <p className="text-[#56d364]">✓ {fb.score.good}</p>}
-                  {fb.score.missing && <p className="text-glass-warm">→ {fb.score.missing}</p>}
+                  {fb.score.good && <p className="text-[#56d364]">✓ <RichText text={fb.score.good} /></p>}
+                  {fb.score.missing && <p className="text-glass-warm">→ <RichText text={fb.score.missing} /></p>}
                 </div>
               )}
               {fb.explanation && (
                 <p className="mt-1 text-[14px] leading-relaxed text-gray-300">
                   {fb.score && <span className="font-bold text-gray-200">{t.strongAnswer}</span>}
-                  {fb.explanation}
+                  <RichText text={fb.explanation} />
                 </p>
               )}
               {fb.tone === 'wrong' && (
-                <p className="mt-1.5 text-[12px] text-ink-600">{t.comesBackLater}</p>
+                <p className="mt-1.5 text-[12.5px] text-ink-600">
+                  {fb.letGo ? t.waitsInPractice : t.comesBackLater}{' '}
+                  <button type="button" onClick={onAskWhy} className="no-drag font-bold text-glass-accent2 hover:brightness-125">
+                    {t.tutorAskWhy}
+                  </button>
+                </p>
               )}
             </div>
           </motion.div>
         ) : (
           <div className="flex-1">
+            {unfolding && (
+              <button type="button" onClick={onSkip} className="no-drag px-2 py-2 text-[13px] font-bold text-gray-400 hover:text-white">
+                {t.skipScreen}
+              </button>
+            )}
             {!teaching && ex.kind !== 'match' && (
               <Btn tone="ghost" onClick={onShowMe} disabled={scoring}>
                 {ex.kind === 'explain' ? t.skip : t.cantTell}
@@ -602,7 +739,7 @@ function Footer({
             </Btn>
           ) : teaching ? (
             <Btn onClick={onNext} className="min-w-[150px]">
-              {t.continue}
+              {unfolding ? t.nextStep : t.continue}
             </Btn>
           ) : ex.kind === 'match' ? null : (
             <Btn tone="success" disabled={!ready} onClick={onCheck} className="min-w-[150px]">
@@ -674,12 +811,14 @@ function fmtTime(ms: number): string {
 function ResultsScreen({
   results,
   practice,
+  warmup,
   sectionId,
   onContinue,
   onHunt
 }: {
   results: Results
   practice: boolean
+  warmup: boolean
   sectionId: string | null
   onContinue: () => void
   onHunt: (sectionId: string) => void
@@ -710,9 +849,10 @@ function ResultsScreen({
         </motion.div>
         <h1 className="mt-4 text-[32px] font-black text-glass-warm">{headline}</h1>
 
-        <div className="mt-8 grid w-full grid-cols-3 gap-3">
+        <div className="mt-8 grid w-full auto-cols-fr grid-flow-col gap-3">
           <StatTile tone="warm" label={t.totalXp} value={`⚡ ${results.xp}`} delay={0.1} />
-          <StatTile tone="green" label={accLabel} value={`🎯 ${results.accuracy}%`} delay={0.2} />
+          {/* Warm-up answers are guesses. Grading them would punish the people it's for. */}
+          {!warmup && <StatTile tone="green" label={accLabel} value={`🎯 ${results.accuracy}%`} delay={0.2} />}
           <StatTile tone="blue" label={results.ms < 150_000 ? t.speedy : t.time} value={`⏱ ${fmtTime(results.ms)}`} delay={0.3} />
         </div>
 
@@ -730,6 +870,21 @@ function ResultsScreen({
           )}
           {results.goalReached && <p className="font-bold text-glass-accent2">{t.dailyGoalReached}</p>}
         </motion.div>
+
+        {results.level && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+            className="mt-7 flex w-full items-center gap-4 rounded-2xl border-2 border-glass-accent2/40 bg-glass-accent2/5 p-4 text-left"
+          >
+            <Glint size={52} mood="happy" />
+            <div className="min-w-0">
+              <div className="text-[15px] font-extrabold text-white">{t.levelNews[results.level.kind]}</div>
+              <p className="mt-0.5 text-[14px] leading-relaxed text-gray-300">{t.levelPlan[results.level.now]}</p>
+            </div>
+          </motion.div>
+        )}
 
         <div className="mt-8 w-full">
           <Btn onClick={onContinue} className="w-full">

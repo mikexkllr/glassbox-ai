@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useGame } from '../game/store'
 import { cn } from '../lib/files'
 
@@ -78,8 +79,8 @@ export default function SkillTree() {
   return (
     <div>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <p className="text-[12px] text-ink-600">Master the craft — nodes light up as you go deeper. Pure progress, nothing to spend.</p>
-        <span className="flex-none text-[12px] font-bold text-glass-accent2">{unlocked}/{total} skills</span>
+        <p className="text-[12px] text-ink-600">{tr('Master the craft — nodes light up as you go deeper. Pure progress, nothing to spend.')}</p>
+        <span className="flex-none text-[12px] font-bold text-glass-accent2">{unlocked}/{total} {tr('skills')}</span>
       </div>
       <div className="grid grid-cols-2 gap-3">
         {BRANCHES.map((b) => (
@@ -96,8 +97,8 @@ function BranchCard({ branch, g }: { branch: Branch; g: G }) {
     <div className="rounded-xl border border-ink-700 bg-ink-850/50 p-3">
       <div className="mb-3 flex items-center gap-2">
         <span className="text-[20px]">{branch.emoji}</span>
-        <span className="text-[13.5px] font-bold text-white">{branch.name}</span>
-        <span className="text-[10px] text-ink-600">{branch.blurb}</span>
+        <span className="text-[13.5px] font-bold text-white">{tr(branch.name)}</span>
+        <span className="text-[10px] text-ink-600">{tr(branch.blurb)}</span>
         <span className="ml-auto text-[11px] font-bold" style={{ color: branch.color }}>
           {got}/{branch.nodes.length}
         </span>
@@ -118,11 +119,11 @@ function BranchCard({ branch, g }: { branch: Branch; g: G }) {
                 }}
               />
               <div className={cn('text-[12.5px] font-medium', done ? 'text-white' : 'text-ink-500')}>
-                {n.label}
+                {tr(n.label)}
                 {done && <span className="ml-1" style={{ color: branch.color }}>✓</span>}
               </div>
               {done ? (
-                <div className="text-[10px] text-ink-600">unlocked</div>
+                <div className="text-[10px] text-ink-600">{tr('unlocked')}</div>
               ) : (
                 <>
                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink-800">

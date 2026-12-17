@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useMemo, useState } from 'react'
 import type { QuizQuestion } from '@shared/types'
 import { useStore } from '../store'
@@ -22,11 +23,11 @@ function shuffle<T>(arr: T[]): T[] {
 
 function fromNow(ts: number): string {
   const ms = ts - Date.now()
-  if (ms <= 0) return 'now'
+  if (ms <= 0) return tr('now')
   const h = ms / 3_600_000
-  if (h < 1) return 'in under an hour'
-  if (h < 24) return `in ${Math.round(h)}h`
-  return `in ${Math.round(h / 24)}d`
+  if (h < 1) return tr('in under an hour')
+  if (h < 24) return tr('in {0}h', Math.round(h))
+  return tr('in {0}d', Math.round(h / 24))
 }
 
 /** Spaced-repetition review: re-tests quizzes you've already aced so the
@@ -42,7 +43,7 @@ export default function Review() {
   const sfxOn = useGame((s) => s.sfxOn)
 
   const allCards = useMemo<Card[]>(() => {
-    const title = (id: string) => overview?.sections.find((p) => p.id === id)?.title ?? 'Section'
+    const title = (id: string) => overview?.sections.find((p) => p.id === id)?.title ?? tr('Section')
     const out: Card[] = []
     for (const sec of Object.values(sectionsMap)) {
       for (const q of sec.quiz ?? []) {
@@ -69,22 +70,22 @@ export default function Review() {
   }, [run, idx])
 
   if (allCards.length === 0)
-    return <Empty text="No review cards yet 🧠 — ace some quizzes and they'll land here so you can lock them in long-term." />
+    return <Empty text={tr("No review cards yet 🧠 — ace some quizzes and they'll land here so you can lock them in long-term.")} />
 
   // Finished a run.
   if (run && idx >= run.length)
     return (
       <div className="py-8 text-center">
         <div className="text-[44px]">🧠</div>
-        <div className="mt-1 text-[18px] font-black text-glass-accent2">Review complete</div>
+        <div className="mt-1 text-[18px] font-black text-glass-accent2">{tr('Review complete')}</div>
         <div className="mt-1 text-[13px] text-gray-300">
-          {right}/{run.length} correct · rescheduled for later
+          {right}/{run.length} {tr('correct · rescheduled for later')}
         </div>
         <button
           onClick={() => { setRun(null); setIdx(0); setPicked(null); setRight(0) }}
           className="no-drag mt-5 rounded-lg border border-ink-700 px-5 py-2 text-[13px] hover:border-ink-600"
         >
-          Back to deck
+          {tr('Back to deck')}
         </button>
       </div>
     )
@@ -98,15 +99,15 @@ export default function Review() {
     return (
       <div className="py-6 text-center">
         <div className="text-[48px]">🔁</div>
-        <div className="mt-1 text-[28px] font-black text-glass-accent2">{due.length} due</div>
+        <div className="mt-1 text-[28px] font-black text-glass-accent2">{due.length} {tr('due')}</div>
         <div className="mb-5 text-[12px] text-ink-600">
-          {allCards.length} card{allCards.length === 1 ? '' : 's'} in your deck · spaced repetition makes it stick
+          {allCards.length} {tr('card')}{allCards.length === 1 ? '' : 's'} {tr('in your deck · spaced repetition makes it stick')}
         </div>
         <button
           onClick={() => { setRun(shuffle(due)); setIdx(0); setPicked(null); setRight(0) }}
           className="no-drag rounded-xl bg-gradient-to-r from-glass-accent2 to-glass-accent px-6 py-3 text-[14px] font-black text-ink-950 transition-transform hover:scale-[1.02]"
         >
-          Start review →
+          {tr('Start review →')}
         </button>
       </div>
     )
@@ -121,7 +122,7 @@ export default function Review() {
     const correct = order[oi] === q.correctIndex
     if (correct) {
       setRight((r) => r + 1)
-      award(5, { reason: 'recall 🧠', sound: 'correct' })
+      award(5, { reason: tr('recall 🧠'), sound: 'correct' })
     } else if (sfxOn) play('wrong')
     reviewCard(card.key, correct)
   }
@@ -129,7 +130,7 @@ export default function Review() {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between text-[11px] text-ink-600">
-        <span>Card {idx + 1}/{run.length}</span>
+        <span>{tr('Card')} {idx + 1}/{run.length}</span>
         <span className="ml-2 truncate">{card.sectionTitle}</span>
       </div>
       <p className="mb-3 text-[14px] font-medium text-gray-100">{q.question}</p>
@@ -165,7 +166,7 @@ export default function Review() {
               onClick={() => { setPicked(null); setIdx((i) => i + 1) }}
               className="no-drag rounded-lg bg-glass-accent px-4 py-1.5 text-[12.5px] font-semibold text-ink-950 hover:brightness-110"
             >
-              {idx + 1 >= run.length ? 'Finish' : 'Next →'}
+              {idx + 1 >= run.length ? tr('Finish') : tr('Next →')}
             </button>
           </div>
         </div>

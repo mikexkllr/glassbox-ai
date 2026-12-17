@@ -18,7 +18,8 @@ import {
 import { diffToText, fileDiffText } from '../git/diff.js'
 import { ensureWorktree } from '../git/worktree.js'
 import { getSettings } from '../store/settings.js'
-import { LANGUAGE_NAME, resolveLanguage } from '@shared/types'
+import { CODEBASE_TOPIC } from '@shared/types'
+import { languageBrief } from './language.js'
 import type {
   Settings,
   AgentEvent,
@@ -26,6 +27,7 @@ import type {
   ChatMessage,
   DiffSummary,
   FindingAssessment,
+  LearnerLevel,
   Overview,
   ReviewDecision,
   ReviewDraft,
@@ -43,21 +45,13 @@ const RECURSION_LIMIT = 80
  * code and may not lean on vocabulary the reader hasn't met yet.
  */
 const AUDIENCE = `WHO YOU ARE WRITING FOR
-Someone who can program, but has never seen this codebase and may not know this stack's vocabulary. Teach them; don't brief a colleague who already knows the system.
+Someone learning this codebase, whose level you don't know: maybe an experienced developer, maybe someone who has never programmed and built this with an AI. The app picks what to show each of them, so every layer you write has to do its own job: plain-language fields (primer, diagram, read.plain, gist) must work for a person who has never programmed; read.syntax explains the notation itself to them; story, insights, quiz and gotchas go deep enough to teach an experienced developer something.
 - Idea first, code second. Say what a thing is FOR in everyday words, then show the code that does it.
 - Never use a word you haven't explained: abbreviations (IPC, ORM, JWT, AST), framework and library names, patterns (reducer, middleware, worktree), internal names. Explain it in half a sentence the first time it appears.
 - Short sentences, one idea each. Concrete beats abstract: name what actually happens to what.
 - Banned words: "simply", "just", "obviously", "of course", "trivially". If it were obvious the reader wouldn't be here.
 - Say why a pattern is there, not only that it is standard practice.
 - No marketing, no praise for the code, no filler.`
-
-/** What language every submitted string is written in. */
-function languageBrief(settings: Settings): string {
-  const lang = resolveLanguage(settings.language, 'en')
-  if (lang === 'en') return ''
-  return `\n\nLANGUAGE
-Write EVERY string you submit in ${LANGUAGE_NAME[lang]} — titles, summaries, stories, questions, options, explanations, hints, captions, all of it. Keep code, identifiers, file paths and the terms themselves in their original form, and explain them in ${LANGUAGE_NAME[lang]}. Never mix the two languages inside one sentence beyond an identifier.`
-}
 
 const MISSION = `You are Glassbox — a patient tour guide who helps a human *understand* a code change with as little effort as possible.
 
@@ -203,15 +197,22 @@ async function invokeUntilSubmitted(
  * Appended to both overview prompts. The recon is played before any section, so
  * it has to be answerable from the big picture alone — no line-level trivia.
  */
+const CURRICULUM_BRIEF = `The reader wants to learn this WHOLE codebase as a course, starting from nothing. So the sections are a curriculum, not a list of folders: aim for 4-8, each teaching one idea, ordered so every section only needs the ones before it. Start with what the program is for and where it starts running, follow one typical use through it end to end, then go into the parts that make it work. Leave out generated files, configuration and boilerplate unless the program can't be understood without them.`
+
 const PRIMER_BRIEF = `Before the questions, fill in primer — the first thing the reader ever sees, written for someone who has not read a line of this code:
 - idea: 1-2 sentences on what this is about, in everyday words. No file names, no identifiers, no abbreviations.
 - analogy: one everyday comparison that makes the idea click (omit it rather than force one).
-- terms: the 2-4 words the reader needs before they can follow you — abbreviations, framework names, patterns, domain words — each explained in one jargon-free sentence.`
+- terms: the 2-4 words the reader needs before they can follow you — abbreviations, framework names, patterns, domain words — each explained in one jargon-free sentence.
+
+Also fill in diagram: the whole thing as a picture — 3-5 main parts (everyday labels, one emoji each) and the 2-6 hops between them in one typical run, in the order they happen.`
 
 const ARCH_BRIEF = `Finally, fill in archChallenge — a "guess first" warm-up the reader plays BEFORE reading any section, to commit to a mental model of the system at 10,000 feet and find out where it's wrong:
 - stages: 3-6 steps of the main flow in the REAL order (the reader sorts them shuffled). Use concrete stages from this codebase, e.g. "the renderer asks the main process for a diff over IPC" — never generic filler like "input"/"process"/"output". Leave empty if nothing here is a sequence.
 - flowLabel: one short phrase naming that sequence.
 - questions: 2-4 multiple-choice questions about ARCHITECTURE, not lines of code — the shape of the system, the core data structures and what they actually hold, which layer owns what, which way the dependencies point, where the design is fragile. Every wrong option must be plausible to someone who hasn't read the code, and every answer must be grounded in what you actually found while investigating.`
+
+/** "2. Guarding requests" -> "Guarding requests" */
+const unnumbered = (title: string) => title.replace(/^\s*\d+\s*[.):–-]\s+/, '').trim()
 
 export async function generateOverview(
   diff: DiffSummary,
@@ -249,7 +250,7 @@ Explore the repository with the repo_* tools (start with repo_ls and repo_grep f
 - why: why the code is designed this way / what problem it solves
 - highlights: 3-6 bullet takeaways
 - sections: a logical top-down learning path through the relevant code (aim for 2-7 sections, each focused on one part of the answer — e.g. entry point, core logic, storage, edge cases). Each section needs an id, title, one-line teaser, and the repo-relative files it covers. Only include files that actually exist and matter to the question.
-
+${diff.topic === CODEBASE_TOPIC ? `\n${CURRICULUM_BRIEF}\n` : ''}
 ${PRIMER_BRIEF}
 
 ${ARCH_BRIEF}`
@@ -263,12 +264,21 @@ ${ARCH_BRIEF}`
     throw new Error(`The model did not submit an overview. It said:\n${text.slice(0, 500)}`)
   }
   emit({ kind: 'done', scope })
-  return captured as Overview
+  const overview = captured as Overview
+  // Models like to number a list they're asked to order; the path numbers it too.
+  return { ...overview, sections: overview.sections.map((p) => ({ ...p, title: unnumbered(p.title) })) }
 }
 
 // ---------------------------------------------------------------------------
 // One walkthrough section (lazy)
 // ---------------------------------------------------------------------------
+
+/** How to fill the interactive, visual parts of a lesson. Shared by both journeys. */
+const VISUAL_BRIEF = `PICTURE — "diagram" shows the idea with boxes and something travelling between them. 3-5 nodes with everyday labels ("Login form", "Doorman", "Guest list") and 2-6 steps in the real order they happen. Every step's from/to must be ids of two different nodes. No file names or identifiers.
+
+WHAT IF — "whatIf" lets the reader change the input of one real block and watch which lines light up. Pick the block with the most instructive branch, loop or early return (under ~25 lines). Give 2-4 cases that take different paths and end in different results. For each, trace the code by hand: "lines" must list exactly the lines that run for that input — leave out lines that are skipped. Re-read the file before you write the numbers. Omit whatIf if nothing here branches.
+
+READING LINE BY LINE — each block's "read" is 2-6 stops, top to bottom, 1-4 lines each, inside that block's startLine..endLine. "plain" reads those lines out loud the way you would to someone looking over your shoulder: what happens, to what, and why it matters — not a translation of the symbols. "syntax" teaches the notation to someone who has never programmed; explain each piece of notation once, the first time it shows up. That person does not know the words function, object, callback, parameter, boolean, string, type or return value either: in "plain" and "syntax", describe what the thing does instead ("a named set of instructions", "a labelled bundle of facts", "instructions handed over to be run later"), or use the word and say what it means right there. Good syntax note: "\`!\` means "not", so \`!header\` asks: is there no header?"`
 
 export async function generateSection(
   diff: DiffSummary,
@@ -307,7 +317,9 @@ Files: ${plan.files.join(', ')}
 There is no diff — this journey explores the EXISTING code. Investigate the real repository with the repo_* tools to ground every explanation (read the listed files in full, follow imports and types, find call sites, peek at tests). Then call submit_walkthrough_section with:
 - a one-sentence gist and a fuller plain-language summary of what this section teaches about the topic
 - primer: the plain-language groundwork shown BEFORE any code — the idea of this part in 1-2 everyday sentences (no identifiers, no file names), an optional everyday comparison, and the 2-4 terms the reader needs, each in one jargon-free sentence
-- the notable code chunks (the blocks a reader must see to understand this part of the answer). For EACH chunk: set changeKind to "context", give a punchy one-line "gist" of what this block does, a story (what it does / how it fits into the answer / what calls it, plus an optional "gotcha"), a "check" — see LESSON QUESTIONS below — and a "mini": see SIMPLIFIED FIRST below
+- diagram: the idea of this section as a picture, before any code — see PICTURE below
+- whatIf: ONE interactive block — see WHAT IF below
+- the notable code chunks (the blocks a reader must see to understand this part of the answer). For EACH chunk: set changeKind to "context", give a punchy one-line "gist" of what this block does, a story (what it does / how it fits into the answer / what calls it, plus an optional "gotcha"), a "check" — see LESSON QUESTIONS below — a "mini": see SIMPLIFIED FIRST below, and a "read": see READING LINE BY LINE below
 - inline hover explanations for the symbols a reader would poke at (use the EXACT identifier and its line)
 - zero or more traceable values showing how a value flows through this code: each step's "line" must be the exact line where that step happens, its "label" says what happens there in plain words (without quoting the code), and give concrete example values wherever you can
 - optionally, a gentle "guess what this does first?" self-check
@@ -319,6 +331,8 @@ There is no diff — this journey explores the EXISTING code. Investigate the re
 LESSON QUESTIONS — the reader learns this section as a Brilliant-style lesson: they see one block's code, answer its "check", and only then read your story. So for each chunk's check: ask something answerable from that block's code alone (what it does, what it returns or produces for a concrete input, why a particular line is there, what would break without it); give 3-4 short options whose wrong ones are plausible to someone skimming; and explain the right answer in a sentence or two. Never ask for line numbers, file names or other trivia. Keep the question and every option jargon-free and under ~12 words — a reader who met this code one screen ago has to be able to parse them.
 
 SIMPLIFIED FIRST — each block's "mini" is the idea with the noise removed: a caption in plain words plus 3-8 lines of simplified code with invented short names, no imports, no error handling, nothing repo-specific. The reader meets the mini, then the real block, so the real one reads as a variation of something they already understand. Write one for every block with real logic; omit it for trivial blocks (a renamed constant, a config value).
+
+${VISUAL_BRIEF}
 
 Use the current line numbers of each file. Reuse the section id "${plan.id}".`
 
@@ -337,7 +351,9 @@ ${fileDiffs}
 Investigate the real repository with the repo_* tools to ground every explanation (read the changed files in full, follow imports and types, find call sites, peek at tests; if a diff above was truncated for size, call repo_diff for the full hunks). Then call submit_walkthrough_section with:
 - a one-sentence gist and a fuller plain-language summary
 - primer: the plain-language groundwork shown BEFORE any code — the idea of this part in 1-2 everyday sentences (no identifiers, no file names), an optional everyday comparison, and the 2-4 terms the reader needs, each in one jargon-free sentence
-- the notable code chunks. For EACH chunk include: its changeKind (added/modified/removed), a punchy one-line "gist" of what changed there (always shown, even in gist mode — make it concrete), a story (what it does / how it fits / what calls it, plus an optional "gotcha": a subtle point, edge case, or footgun), a "check" — see LESSON QUESTIONS below — and a "mini": see SIMPLIFIED FIRST below
+- diagram: the idea of this section as a picture, before any code — see PICTURE below
+- whatIf: ONE interactive block — see WHAT IF below
+- the notable code chunks. For EACH chunk include: its changeKind (added/modified/removed), a punchy one-line "gist" of what changed there (always shown, even in gist mode — make it concrete), a story (what it does / how it fits / what calls it, plus an optional "gotcha": a subtle point, edge case, or footgun), a "check" — see LESSON QUESTIONS below — a "mini": see SIMPLIFIED FIRST below, and a "read": see READING LINE BY LINE below
 - inline hover explanations for the symbols a reader would poke at (use the EXACT identifier and its line)
 - zero or more traceable values showing how a value flows through the change: each step's "line" must be the exact line where that step happens, its "label" says what happens there in plain words (without quoting the code), and give concrete example values wherever you can
 - optionally, a gentle "guess what this does first?" self-check
@@ -349,6 +365,8 @@ Investigate the real repository with the repo_* tools to ground every explanatio
 LESSON QUESTIONS — the reader learns this section as a Brilliant-style lesson: they see one block's code, answer its "check", and only then read your story. So for each chunk's check: ask something answerable from that block's code alone (what it does, what it returns or produces for a concrete input, why a particular line is there, what would break without it); give 3-4 short options whose wrong ones are plausible to someone skimming; and explain the right answer in a sentence or two. Never ask for line numbers, file names or other trivia. Keep the question and every option jargon-free and under ~12 words — a reader who met this code one screen ago has to be able to parse them.
 
 SIMPLIFIED FIRST — each block's "mini" is the idea with the noise removed: a caption in plain words plus 3-8 lines of simplified code with invented short names, no imports, no error handling, nothing repo-specific. The reader meets the mini, then the real block, so the real one reads as a variation of something they already understand. Write one for every block with real logic; omit it for trivial blocks (a renamed constant, a config value).
+
+${VISUAL_BRIEF}
 
 Use line numbers from the NEW version of each file. Reuse the section id "${plan.id}".`
 
@@ -371,7 +389,8 @@ Use line numbers from the NEW version of each file. Reuse the section id "${plan
   return {
     ...payload,
     id: plan.id,
-    title: payload.title || plan.title,
+    title: unnumbered(payload.title) || plan.title,
+    chunks: payload.chunks.map((c) => ({ ...c, title: unnumbered(c.title) })),
     traceableValues: payload.traceableValues ?? [],
     insights: payload.insights ?? [],
     quiz: payload.quiz ?? [],
@@ -384,12 +403,19 @@ Use line numbers from the NEW version of each file. Reuse the section id "${plan
 // Score a user's free-text answer (good/bad hints + a number)
 // ---------------------------------------------------------------------------
 
+const SCORING_FOR: Record<LearnerLevel, string> = {
+  new: 'This learner is new to programming. Score the idea, not the vocabulary: an everyday description of what happens is a full answer. Use no unexplained technical words in your feedback.',
+  some: 'This learner knows the basics of programming. Expect the main idea and the reason for it, not every detail.',
+  fluent: 'This learner reads code fluently. Expect the mechanism and the reason, and use the feedback to point at the subtle part they left out.'
+}
+
 export async function scoreAnswer(
   diff: DiffSummary,
   question: string,
   reference: string,
   userAnswer: string,
-  emit: (e: AgentEvent) => void
+  emit: (e: AgentEvent) => void,
+  level: LearnerLevel = 'some'
 ): Promise<ScoreResult> {
   const scope = 'score'
   const settings = await getSettings()
@@ -412,6 +438,8 @@ export async function scoreAnswer(
 Question they were asked: "${question}"
 Reference / what a strong answer covers: "${reference}"
 The learner's answer: "${userAnswer}"
+
+${SCORING_FOR[level] ?? SCORING_FOR.some}
 
 Judge generously but honestly. Reward genuine understanding and good intuition even if imperfectly worded. If needed, peek at the real code with the repo_* tools. Then call submit_score with a 0-100 score, a short verdict, what they got right, and what they missed (as a kind hint).`
 

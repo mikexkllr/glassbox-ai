@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { QuizQuestion } from '@shared/types'
@@ -29,7 +30,7 @@ export default function Quiz({ q, sectionId, index }: { q: QuizQuestion; section
       award(first ? REWARD_FIRST_TRY : REWARD_RETRY, {
         x: e.clientX,
         y: e.clientY,
-        reason: first ? 'W · no cap 💯' : 'gng got it',
+        reason: first ? tr('W · no cap 💯') : tr('gng got it'),
         sound: 'correct',
         confetti: first
       })
@@ -46,9 +47,9 @@ export default function Quiz({ q, sectionId, index }: { q: QuizQuestion; section
     <div className="rounded-xl border border-glass-accent/30 bg-ink-900/60 p-4">
       <div className="mb-3 flex items-center gap-2">
         <span className="rounded-md bg-glass-accent/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-glass-accent">
-          Quiz {index + 1}
+          {tr('Quiz')} {index + 1}
         </span>
-        <span className="text-[11px] text-ink-600">+{REWARD_FIRST_TRY}🪙 first try</span>
+        <span className="text-[11px] text-ink-600">+{REWARD_FIRST_TRY}{tr('🪙 first try')}</span>
       </div>
       <p className="mb-3 text-[14px] font-medium text-gray-100">{q.question}</p>
 
@@ -111,9 +112,9 @@ export default function Quiz({ q, sectionId, index }: { q: QuizQuestion; section
                 solved ? 'bg-glass-add/10 text-gray-200' : 'bg-glass-warm/10 text-gray-200'
               )}
             >
-              <span className="font-bold">{solved ? '🎉 Correct! ' : '🤔 Not quite. '}</span>
+              <span className="font-bold">{solved ? tr('🎉 Correct! ') : tr('🤔 Not quite. ')}</span>
               {q.explanation}
-              {!solved && <div className="mt-1 text-[12px] text-glass-warm">Try again — pick another answer.</div>}
+              {!solved && <div className="mt-1 text-[12px] text-glass-warm">{tr('Try again — pick another answer.')}</div>}
             </div>
           </motion.div>
         )}

@@ -1,10 +1,13 @@
+import { say } from './lib/i18n'
 import { create } from 'zustand'
 import * as Sentry from '@sentry/electron/renderer'
 import { useGame } from './game/store'
+import { CODEBASE_TOPIC } from '@shared/types'
 import type {
   AgentEvent,
   BranchInfo,
   ChatMessage,
+  CourseSummary,
   DiffSummary,
   Overview,
   ScoreResult,
@@ -43,6 +46,9 @@ interface ActiveTrace {
   valueId: string
 }
 
+/** 'codebase' is a topic journey whose question is the whole repository. */
+export type JourneyChoice = 'codebase' | 'pr' | 'topic'
+
 interface State {
   // navigation
   screen: 'onboarding' | 'walkthrough'
@@ -63,8 +69,11 @@ interface State {
   fetchError: string | null
 
   // how the next journey starts: compare two branches, or explore a topic/question
-  journeyMode: 'pr' | 'topic'
+  journeyMode: JourneyChoice
   topic: string
+
+  /** Saved courses the start screen offers to pick up again. */
+  courses: CourseSummary[]
 
   // settings
   settings: Settings | null
@@ -116,7 +125,9 @@ interface State {
   refreshBranches: (doFetch?: boolean) => Promise<void>
   setBase: (b: string) => void
   setFeature: (f: string) => void
-  setJourneyMode: (m: 'pr' | 'topic') => void
+  setJourneyMode: (m: JourneyChoice) => void
+  loadCourses: () => Promise<void>
+  resumeCourse: (key: string) => Promise<void>
   setTopic: (t: string) => void
   startWalkthrough: () => Promise<void>
   startTopicJourney: () => Promise<void>
@@ -161,7 +172,8 @@ function persist(get: () => State) {
   const key = sessionKeyOf(s.diff)
   window.glassbox.saveSession({
     key,
-    repoPath: s.repoPath!,
+    repoPath: s.diff.repoPath,
+    diff: s.diff,
     base: s.base,
     feature: s.feature,
     overview: s.overview ?? undefined,
@@ -169,7 +181,18 @@ function persist(get: () => State) {
     walked: s.walked,
     findings: s.findings,
     updatedAt: Date.now()
+  }).catch((e) => {
+    Sentry.captureException(e, { extra: { scope: 'saveSession' } })
+    get().addToast('Could not save your progress — check free disk space.')
   })
+}
+
+/** The checked-out branch — unless that's the base itself, then the most recently touched other one. */
+function defaultFeature(branches: BranchInfo[], current: string, base: string): string {
+  if (current && current !== base) return current
+  const others = branches.filter((b) => b.name !== base && b.short !== base)
+  const latest = others.reduce<BranchInfo | null>((a, b) => (!a || b.committedAt > a.committedAt ? b : a), null)
+  return latest?.name ?? (current || branches[0]?.name || '')
 }
 
 export const useStore = create<State>((set, get) => {
@@ -185,6 +208,7 @@ export const useStore = create<State>((set, get) => {
     useGame.getState().setScope(key)
     set({
       diff,
+      repoPath: diff.repoPath,
       screen: 'walkthrough',
       busyDiff: false,
       // Keep the endpoint refs in sync with the diff — PokeableCode renders
@@ -222,8 +246,9 @@ export const useStore = create<State>((set, get) => {
   fetchedAt: null,
   fetchError: null,
 
-  journeyMode: 'pr',
+  journeyMode: 'codebase',
   topic: '',
+  courses: [],
 
   settings: null,
 
@@ -285,9 +310,9 @@ export const useStore = create<State>((set, get) => {
       // on a big repo takes seconds, and the branches someone wants are usually
       // already local. The fetch then lands in the background and re-lists.
       const { branches, current, defaultBase } = await window.glassbox.listBranches(repoPath, false)
-      set({ branches, feature: current || branches[0]?.name || '', base: defaultBase })
+      set({ branches, feature: defaultFeature(branches, current, defaultBase), base: defaultBase })
     } catch (e) {
-      set({ error: `Not a git repo or no branches: ${(e as Error).message}` })
+      set({ error: say(`Not a git repo or no branches: ${(e as Error).message}`, `Kein Git-Repo oder keine Branches: ${(e as Error).message}`) })
       return
     }
     void get().refreshBranches(true)
@@ -312,7 +337,7 @@ export const useStore = create<State>((set, get) => {
       set({
         branches: res.branches,
         base: names.has(base) ? base : res.defaultBase,
-        feature: names.has(feature) ? feature : res.current || res.branches[0]?.name || '',
+        feature: names.has(feature) ? feature : defaultFeature(res.branches, res.current, res.defaultBase),
         fetchedAt: res.fetched ? res.fetchedAt : get().fetchedAt,
         fetchError: res.fetchError,
         fetchingBranches: false
@@ -331,6 +356,25 @@ export const useStore = create<State>((set, get) => {
   setJourneyMode(m) {
     set({ journeyMode: m, error: null })
   },
+  async loadCourses() {
+    try {
+      set({ courses: await window.glassbox.listCourses() })
+    } catch (e) {
+      // The list is a shortcut; starting a course works without it.
+      Sentry.captureException(e, { extra: { scope: 'listCourses' } })
+    }
+  },
+  async resumeCourse(key) {
+    set({ busyDiff: true, error: null })
+    try {
+      const saved = await window.glassbox.loadSession(key)
+      if (!saved?.diff) throw new Error('That course could not be opened. Start it again from its repository.')
+      await enterJourney(saved.diff)
+    } catch (e) {
+      Sentry.captureException(e, { extra: { scope: 'resumeCourse' } })
+      set({ busyDiff: false, error: (e as Error).message })
+    }
+  },
   setTopic(t) {
     set({ topic: t })
   },
@@ -339,14 +383,14 @@ export const useStore = create<State>((set, get) => {
     const { repoPath, base, feature } = get()
     if (!repoPath || !base || !feature) return
     if (base === feature) {
-      set({ error: 'Pick two different branches (base and feature).' })
+      set({ error: say('Pick two different branches (base and feature).', 'Wähl zwei verschiedene Branches (Basis und Feature).') })
       return
     }
     set({ busyDiff: true, error: null })
     try {
       const diff = await window.glassbox.computeDiff(repoPath, base, feature)
       if (diff.files.length === 0) {
-        set({ busyDiff: false, error: `No changes between ${base} and ${feature}.` })
+        set({ busyDiff: false, error: say(`No changes between ${base} and ${feature}.`, `Keine Unterschiede zwischen ${base} und ${feature}.`) })
         return
       }
       await enterJourney(diff)
@@ -357,10 +401,11 @@ export const useStore = create<State>((set, get) => {
   },
 
   async startTopicJourney() {
-    const { repoPath, topic, base } = get()
+    const { repoPath, base, journeyMode } = get()
+    const topic = journeyMode === 'codebase' ? CODEBASE_TOPIC : get().topic
     if (!repoPath || !topic.trim()) return
     if (!base) {
-      set({ error: 'Pick a branch to ask questions against.' })
+      set({ error: say('Pick a branch to learn from.', 'Wähl einen Branch zum Lernen.') })
       return
     }
     set({ busyDiff: true, error: null })
@@ -524,6 +569,9 @@ export const useStore = create<State>((set, get) => {
   },
 
   handleAgentEvent(e) {
+    // Streamed words go straight to whoever asked (the tutor listens itself);
+    // through here they'd re-render the whole app once per token.
+    if (e.kind === 'token') return
     set((s) => {
       const cur = s.live[e.scope] ?? { status: '', trail: [], busy: true }
       const next: LiveScope = { ...cur }

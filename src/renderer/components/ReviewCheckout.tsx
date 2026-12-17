@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { ReviewDecision, ReviewDraft } from '@shared/types'
@@ -65,7 +66,7 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
     } catch (e) {
       setDraft({
         decision,
-        summary: `Could not draft: ${(e as Error).message}`,
+        summary: tr('Could not draft: {0}', (e as Error).message),
         positives: [],
         concerns: [],
         body: ''
@@ -91,11 +92,11 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-1 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-[18px] font-bold text-white">🎰 Cash out your verdict</h2>
+          <h2 className="flex items-center gap-2 text-[18px] font-bold text-white">{tr('🎰 Cash out your verdict')}</h2>
           <button onClick={onClose} className="no-drag text-ink-600 hover:text-white">✕</button>
         </div>
         <p className="mb-4 text-[13px] text-ink-600">
-          You earned it — now spend coins to mint your review. Balance: <span className="font-bold text-glass-warm">{coins}🪙</span>
+          {tr('You earned it — now spend coins to mint your review. Balance:')} <span className="font-bold text-glass-warm">{coins}🪙</span>
         </p>
 
         {!draft ? (
@@ -103,7 +104,7 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
             {hasFindings && (
               <div className="mb-4 rounded-xl border border-glass-del/30 bg-glass-del/5 p-3">
                 <div className="mb-1.5 text-[12px] font-semibold text-glass-del">
-                  🐛 {findings.length} issue{findings.length === 1 ? '' : 's'} you flagged — folded into the draft
+                  🐛 {findings.length} {tr('issue')}{findings.length === 1 ? '' : 's'} {tr('you flagged — folded into the draft')}
                 </div>
                 <ul className="space-y-1">
                   {findings.map((f) => (
@@ -111,7 +112,7 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
                       <span className="font-mono text-[10.5px] text-ink-600">{f.file}:{f.startLine}</span>
                       <span className="truncate">{f.note || `(${f.severity})`}</span>
                       {f.matchedId ? (
-                        <span className="ml-auto flex-none text-[10.5px] text-glass-add">✓ confirmed</span>
+                        <span className="ml-auto flex-none text-[10.5px] text-glass-add">{tr('✓ confirmed')}</span>
                       ) : f.aiScore !== undefined ? (
                         <span className="ml-auto flex-none text-[10.5px] text-glass-warm">{f.aiScore}/100</span>
                       ) : null}
@@ -135,8 +136,8 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
                   )}
                 >
                   <div className="text-[22px]">{d.emoji}</div>
-                  <div className="text-[13px] font-semibold text-white">{d.label}</div>
-                  <div className="text-[11px] text-ink-600">{d.blurb}</div>
+                  <div className="text-[13px] font-semibold text-white">{tr(d.label)}</div>
+                  <div className="text-[11px] text-ink-600">{tr(d.blurb)}</div>
                 </button>
               ))}
             </div>
@@ -144,7 +145,7 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional: your own notes for the review…"
+              placeholder={tr('Optional: your own notes for the review…')}
               className="no-drag mb-4 h-20 w-full resize-none rounded-lg border border-ink-700 bg-ink-950 p-3 text-[13px] outline-none focus:border-glass-warm/50"
             />
 
@@ -153,16 +154,16 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
               disabled={busy || !allExplored || coins < COST}
               className="no-drag flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-glass-warm to-glass-accent2 py-3 text-[15px] font-black text-ink-950 transition-transform hover:scale-[1.01] disabled:opacity-60"
             >
-              {busy ? '🎲 Drafting your review…' : `🎰 Pull the lever — draft review (−${COST}🪙)`}
+              {busy ? tr('🎲 Drafting your review…') : tr('🎰 Pull the lever — draft review (−{0}🪙)', COST)}
             </button>
             {!allExplored ? (
               <p className="mt-2 text-center text-[12px] text-glass-warm">
-                🔒 Explore all {total} sections first to unlock your verdict ({done}/{total} done).
+                {tr('🔒 Explore all')} {total} {tr('sections first to unlock your verdict (')}{done}/{total} {tr('done).')}
               </p>
             ) : (
               coins < COST && (
                 <p className="mt-2 text-center text-[12px] text-glass-del">
-                  Earn {COST - coins} more coins — keep learning to afford your verdict.
+                  {tr('Earn')} {COST - coins} {tr('more coins — keep learning to afford your verdict.')}
                 </p>
               )
             )}
@@ -171,7 +172,7 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
             <div className="rounded-xl border border-glass-warm/40 bg-ink-850 p-4">
               <div className="mb-2 text-[20px] font-black text-white">
-                {DECISIONS.find((d) => d.id === draft.decision)?.emoji} {DECISIONS.find((d) => d.id === draft.decision)?.label}
+                {DECISIONS.find((d) => d.id === draft.decision)?.emoji} {tr(DECISIONS.find((d) => d.id === draft.decision)?.label ?? '')}
               </div>
               <p className="text-[13.5px] leading-relaxed text-gray-200">{draft.summary}</p>
               {draft.positives.length > 0 && (
@@ -196,10 +197,10 @@ export default function ReviewCheckout({ onClose }: { onClose: () => void }) {
             )}
             <div className="flex gap-2">
               <button onClick={copy} className="no-drag flex-1 rounded-lg bg-glass-accent py-2 text-[13px] font-medium text-ink-950 hover:brightness-110">
-                {copied ? 'Copied! ✓' : 'Copy review 📋'}
+                {copied ? tr('Copied! ✓') : tr('Copy review 📋')}
               </button>
               <button onClick={() => setDraft(null)} className="no-drag rounded-lg border border-ink-700 px-4 py-2 text-[13px] hover:border-ink-600">
-                Redraft
+                {tr('Redraft')}
               </button>
             </div>
           </motion.div>

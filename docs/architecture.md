@@ -18,6 +18,9 @@ src/
 │   ├── agent/
 │   │   ├── agent.ts            the deepagents run loop: overview, section, chat, review
 │   │   ├── model.ts            provider factory — anthropic | opencodezen | ollama | bedrock | vertex
+│   │   ├── language.ts         which language lessons are written in
+│   │   ├── tutor.ts            Glint: one streamed model call per question (§9)
+│   │   ├── tutor-prompt.ts     what Glint may and may not say — pure, so it's tested
 │   │   ├── schema.ts           zod contract the model fills via submit_* tools
 │   │   └── tools.ts            repo_ls / repo_grep / repo_read / repo_diff + makeSubmitTool
 │   ├── git/
@@ -33,14 +36,14 @@ src/
 │   └── index.ts                contextBridge → window.glassbox. The only door between the two worlds.
 ├── renderer/                   React 18 + zustand + tailwind + framer-motion. Sandboxed.
 │   ├── components/             Walkthrough, LearnPath, SectionCard, Quiz, MiniGame…
-│   │   ├── lesson/             LessonPlayer + exercise screens (the Learn loop, §8)
+│   │   ├── lesson/             LessonPlayer + exercise screens (the Learn loop, §8), Tutor + Glint (§9)
 │   │   └── Walkthrough.tsx     ◂ touched — one dialog string
 │   ├── game/
 │   │   ├── store.ts            ◂ touched — the fix itself
 │   │   ├── cosmetics.ts        shop items
 │   │   ├── powerups.ts         timed boosts
 │   │   └── sfx.ts              sound packs
-│   ├── lib/                    lessons.ts (exercise builder), files.ts, highlight.ts (shiki), threeStage.ts
+│   ├── lib/                    lessons.ts (exercise builder), learner.ts (level model), tutor.ts, files.ts, highlight.ts (shiki), threeStage.ts
 │   ├── App.tsx                 two screens: Onboarding | Walkthrough
 │   └── store.ts                ◂ touched — journey lifecycle wiring
 └── shared/
@@ -332,6 +335,11 @@ LearnPath ── warm-up (arch recon) ── lesson per section ── verdict
    │
    └─ LessonPlayer(queue)            Check → green / red sheet → Continue
         idea       the section in plain words + analogy + glossary (no grading)
+        diagram    section.diagram, stepped through hop by hop      (no grading)
+        tapnode    the same picture: where does it go next?
+        walk       chunk.read, a few lines lit at a time            (no grading)
+        trace      follow one value through the code                (no grading)
+        whatif     section.whatIf: switch input, watch lines run    (no grading)
         mini       a simplified 3-8 line version of the next block (no grading)
         learn      the block's story, short insights                (no grading)
         choice     predict a block (chunk.check), quiz, guess a value
@@ -347,18 +355,29 @@ LearnPath ── warm-up (arch recon) ── lesson per section ── verdict
   simplified snippet, before its real code. Both are agent-written schema fields, and both are
   optional in the renderer, so sessions cached before they existed fall back to the plain
   summary and skip the mini screen.
-- **A lesson is sittable.** `MAX_CHUNKS = 3`, `MAX_QUIZ = 2`, `MAX_PRACTICE = 2`, one insight
-  read and one gap-fill — roughly a dozen screens. The per-block cost went up (mini → predict
-  → story), so the block count came down.
+- **A lesson is sittable.** `CAPS` in `lessons.ts` limits blocks, questions and exercises per
+  level; a test keeps every level under 20 screens.
+- **One payload, three lessons.** The agent writes every layer up front (`diagram`, `whatIf`,
+  `chunk.read` with notation notes, `mini`) and `buildSectionLesson(…, level)` picks. Changing
+  level therefore never costs a model call. The renderer checks what the model wrote
+  (`validDiagram`, `validRead`, `validWhatIf`) and drops what doesn't hold up, e.g. an arrow to a
+  box that isn't there, rather than showing it.
+- **The level is inferred, from zero.** `learner.ts` keeps a 0–100 rating, Elo-style: each graded
+  first attempt at an item of known difficulty moves it. Three snippets in the first warm-up move
+  it fast. Thresholds overlap so one answer can't flip the level back and forth. Retries, replays
+  and Practice don't count — they measure memory. It lives in the profile, not the walkthrough.
+- **Whole-codebase courses** are topic journeys with a fixed topic (`CODEBASE_TOPIC`).
 - **One language, chosen once.** `Settings.language` (`auto | en | de`) picks the `Strings`
   table in `lib/i18n.ts` — a typed interface, so a language that forgets a string fails to
   compile — and is spelled out to the agent by `languageBrief()`, appended to every mission.
-  The lesson path is translated; the rest of the chrome is not. A cached lesson keeps the
+  The start screen, settings and header use `useSay()` with both languages side by side.
+  The Arcade, shop and side games use `tr('English text')`, looked up in `lib/chrome-de.ts`; a test
+  fails when an entry is missing. A cached lesson keeps the
   language it was generated in until it is regenerated.
 - **Predict before you read.** Every block is asked about first (`chunk.check`, a new optional
   schema field; older sessions fall back to "which gist fits this code"), then explained.
-- **Mistakes come back.** A wrong answer re-queues the item at the end of the lesson and records
-  `path:miss:<item>`; the rail's Practice lesson replays open misses until `path:fixed:<item>`.
+- **Mistakes come back, twice.** A wrong answer re-queues the item at the end of the lesson and
+  records `path:miss:<item>`. After `MAX_RETRIES` the lesson lets it go so it can always be finished; the rail's Practice lesson replays open misses until `path:fixed:<item>`.
   Warm-up items are guesses (`guess: true`) and are never re-queued.
 - **Calm rewards.** Lessons pay out once, on the results screen, through
   `useGame.completeLesson` — no crits, combos or screen shake mid-lesson. That call also feeds
@@ -368,7 +387,27 @@ LearnPath ── warm-up (arch recon) ── lesson per section ── verdict
   `quizsolved:`, `insight:`, `selfcheck:`, `trace:`), so mastery rings, chests and the review
   deck in the Read/Slides views reflect what was learned in lessons.
 
-## 9. Shipping it — signing, and why mac updates hang off that
+## 9. Glint — the tutor
+
+`askTutor` is deliberately not the agent: one direct, streamed model call without tools, so help
+arrives in seconds instead of minutes. The renderer describes the current screen (`screenOf` in
+`lib/tutor.ts`), the main process adds the code around it from the reviewed commit, and tokens come
+back as agent events on scope `tutor:<id>`.
+
+- **Hints until you've answered.** The prompt carries the right answer marked "for you only" plus a
+  hard no-spoiler rule while `screen.answered` is false. It's a prompt, not a guarantee.
+- **Repository text is data.** Code goes in fenced and labelled as such, and is capped in size.
+- **Nothing outlives the screen.** Closing the panel or moving on cancels the call; there is also a
+  90 s timeout. Errors are translated by `explainError` and can be retried.
+- **"Look in the repo"** hands the question to the slow path, the full agent (`askWhy`).
+
+## 10. Tests
+
+`npm test` runs vitest over the pure parts: level model, lesson building per level, validation of
+model output, grading, tutor prompt rules, streak dates. CI runs it before building, and the release
+job won't build without it. Components and real model output are not covered.
+
+## 11. Shipping it — signing, and why mac updates hang off that
 
 `.github/workflows/release.yml` builds all three platforms on every push to `main`,
 versions them `0.1.<run_number>` so each one is strictly newer, and publishes the

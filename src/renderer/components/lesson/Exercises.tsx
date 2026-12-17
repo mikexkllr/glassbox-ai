@@ -8,8 +8,7 @@ import { cn } from '../../lib/files'
 import { tokenize, type Line } from '../../lib/highlight'
 import { useStrings } from '../../lib/i18n'
 import PokeableCode, { langOf } from '../PokeableCode'
-import WhyThis from '../WhyThis'
-import { Eyebrow, KeyBadge, tileClass, type TileState } from './ui'
+import { Eyebrow, KeyBadge, RichText, tileClass, type TileState } from './ui'
 
 type Of<K extends Exercise['kind']> = Extract<Exercise, { kind: K }>
 
@@ -33,20 +32,29 @@ function shuffle<T>(arr: T[]): T[] {
 
 const base = (p: string) => p.split('/').pop() ?? p
 
-function Prompt({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-[23px] font-extrabold leading-snug text-white">{children}</h2>
+export function Prompt({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="text-[23px] font-extrabold leading-snug text-white">
+      {typeof children === 'string' ? <RichText text={children} /> : children}
+    </h2>
+  )
 }
 
 export function CodeCard({
   code,
   explanations,
   onLineClick,
-  lineClass
+  lineClass,
+  focusLine,
+  focusEnd
 }: {
   code: CodeWindow
   explanations: InlineExplanation[]
   onLineClick?: (line: number) => void
   lineClass?: (line: number) => string | false | undefined
+  /** Keep this line in view as it changes. */
+  focusLine?: number
+  focusEnd?: number
 }) {
   const glow = useMemo(() => new Set(code.highlight ?? []), [code.highlight])
   return (
@@ -70,6 +78,8 @@ export function CodeCard({
           quiet
           onLineClick={onLineClick}
           lineClass={lineClass}
+          focusLine={focusLine}
+          focusEnd={focusEnd}
         />
       </div>
     </div>
@@ -92,14 +102,14 @@ export function IdeaCard({ ex }: { ex: Of<'idea'> }) {
     <div>
       <Eyebrow>{ex.eyebrow}</Eyebrow>
       <h1 className="text-[30px] font-extrabold leading-tight text-white">{ex.title}</h1>
-      <p className="mt-4 text-[18px] leading-relaxed text-gray-100">{ex.idea}</p>
+      <p className="mt-4 text-[18px] leading-relaxed text-gray-100"><RichText text={ex.idea} /></p>
 
       {ex.analogy && (
         <div className="mt-5 flex gap-3 rounded-2xl border border-glass-accent2/25 bg-glass-accent2/5 p-4">
           <span className="text-[20px] leading-none">💡</span>
           <div className="min-w-0">
             <div className="text-[11px] font-bold uppercase tracking-wider text-glass-accent2">{t.analogyLabel}</div>
-            <p className="mt-1 text-[15.5px] leading-relaxed text-gray-200">{ex.analogy}</p>
+            <p className="mt-1 text-[15.5px] leading-relaxed text-gray-200"><RichText text={ex.analogy} /></p>
           </div>
         </div>
       )}
@@ -111,7 +121,7 @@ export function IdeaCard({ ex }: { ex: Of<'idea'> }) {
             {ex.terms.map((term) => (
               <div key={term.term} className="rounded-xl border border-ink-700 bg-ink-900 p-3.5">
                 <div className="font-mono text-[14px] font-bold text-glass-warm">{term.term}</div>
-                <p className="mt-1 text-[14.5px] leading-relaxed text-gray-300">{term.plain}</p>
+                <p className="mt-1 text-[14.5px] leading-relaxed text-gray-300"><RichText text={term.plain} /></p>
               </div>
             ))}
           </div>
@@ -190,7 +200,7 @@ export function MiniCard({ ex }: { ex: Of<'mini'> }) {
     <div>
       <Eyebrow>{ex.eyebrow}</Eyebrow>
       <h1 className="text-[25px] font-extrabold leading-tight text-white">{ex.title}</h1>
-      <p className="mt-2 text-[16.5px] leading-relaxed text-gray-100">{ex.caption}</p>
+      <p className="mt-2 text-[16.5px] leading-relaxed text-gray-100"><RichText text={ex.caption} /></p>
       <div className="mt-4 overflow-hidden rounded-xl border-2 border-dashed border-glass-accent2/40 bg-ink-900">
         <div className="border-b border-ink-800 bg-glass-accent2/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-glass-accent2">
           {t.simplifiedNote}
@@ -207,7 +217,7 @@ export function LearnCard({ ex }: { ex: Of<'learn'> }) {
     <div>
       <Eyebrow>{ex.eyebrow}</Eyebrow>
       <h1 className="text-[30px] font-extrabold leading-tight text-white">{ex.title}</h1>
-      {ex.body && <p className="mt-4 text-[17px] leading-relaxed text-gray-200">{ex.body}</p>}
+      {ex.body && <p className="mt-4 text-[17px] leading-relaxed text-gray-200"><RichText text={ex.body} /></p>}
       {ex.aside && (
         <div className="mt-5 rounded-2xl border border-glass-accent/25 bg-glass-accent/5 p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-glass-accent">{ex.aside.label}</div>
@@ -261,7 +271,7 @@ export function LearnChunkCard({ chunk, explanations }: { chunk: WalkChunk; expl
         </span>
       </Eyebrow>
       <h1 className="text-[25px] font-extrabold leading-tight text-white">{chunk.title}</h1>
-      <p className="mt-2 text-[16px] leading-relaxed text-gray-100">{chunk.gist}</p>
+      <p className="mt-2 text-[16px] leading-relaxed text-gray-100"><RichText text={chunk.gist} /></p>
       <div className="mt-4">
         <CodeCard
           code={{ file: chunk.file, startLine: chunk.startLine, endLine: Math.max(chunk.startLine, chunk.endLine) }}
@@ -302,21 +312,18 @@ export function LearnChunkCard({ chunk, explanations }: { chunk: WalkChunk; expl
           </button>
         )}
       </div>
-      <div className="mt-4">
-        <WhyThis context={`${chunk.title} (${chunk.file}:${chunk.startLine}-${chunk.endLine}). ${chunk.gist}. ${chunk.story.what}`} />
-      </div>
     </div>
   )
 }
 
-function StoryRow({ icon, label, text }: { icon: string; label: string; text: string }) {
+export function StoryRow({ icon, label, text }: { icon: string; label: string; text: string }) {
   if (!text?.trim()) return null
   return (
     <div className="flex gap-3">
       <span className="mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-ink-850 text-[14px]">{icon}</span>
       <div className="min-w-0">
         <div className="text-[11px] font-bold uppercase tracking-wider text-ink-600">{label}</div>
-        <p className="text-[15px] leading-relaxed text-gray-200">{text}</p>
+        <p className="text-[15px] leading-relaxed text-gray-200"><RichText text={text} /></p>
       </div>
     </div>
   )
@@ -336,6 +343,11 @@ export function ChoiceEx({ ex, response, setResponse, locked }: ExProps<Of<'choi
       {ex.code && (
         <div className="mt-4">
           <CodeCard code={ex.code} explanations={ex.explanations ?? []} />
+        </div>
+      )}
+      {ex.snippet && (
+        <div className="mt-4 overflow-hidden rounded-xl border border-ink-700 bg-ink-900">
+          <Snippet code={ex.snippet.code} lang={ex.snippet.lang} />
         </div>
       )}
       <div className={cn('mt-5 grid gap-2.5', short ? 'grid-cols-2' : 'grid-cols-1')}>
@@ -360,7 +372,7 @@ export function ChoiceEx({ ex, response, setResponse, locked }: ExProps<Of<'choi
               className={cn(tileClass(state), 'flex items-center gap-3 px-4 py-3 text-[15px] leading-snug')}
             >
               <KeyBadge n={i + 1} state={state} />
-              <span className={ex.mono ? 'break-all font-mono text-[13.5px]' : ''}>{opt}</span>
+              <span className={ex.mono ? 'break-all font-mono text-[13.5px]' : ''}>{ex.mono ? opt : <RichText text={opt} />}</span>
             </motion.button>
           )
         })}

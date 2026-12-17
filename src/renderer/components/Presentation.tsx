@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../store'
@@ -42,14 +43,14 @@ export default function Presentation() {
     <div className="flex min-h-0 flex-1 flex-col">
       {/* scope breadcrumb */}
       <div className="mx-auto w-full max-w-3xl px-6 pt-4 text-[11px] text-ink-600">
-        <span className="text-glass-accent">Walkthrough</span>
+        <span className="text-glass-accent">{tr('Walkthrough')}</span>
         <span className="mx-1">›</span>
         {atOverview ? (
-          <span className="text-gray-300">✦ Big picture</span>
+          <span className="text-gray-300">{tr('✦ Big picture')}</span>
         ) : (
           <>
             <span className="text-gray-300">
-              Section {slide}/{plans.length}
+              {tr('Section')} {slide}/{plans.length}
             </span>
             <span className="mx-1">›</span>
             <span className="text-gray-200">{plan?.title}</span>
@@ -75,7 +76,7 @@ export default function Presentation() {
                     <ArchRecon />
                   </div>
                   <p className="mt-6 text-center text-[13px] text-ink-600">
-                    {plans.length} sections ahead — press <kbd className="rounded bg-ink-800 px-1.5 py-0.5">→</kbd> or Next to begin
+                    {plans.length} {tr('sections ahead — press')} <kbd className="rounded bg-ink-800 px-1.5 py-0.5">→</kbd> {tr('or Next to begin')}
                   </p>
                 </>
               ) : plan ? (
@@ -93,7 +94,7 @@ export default function Presentation() {
           disabled={slide === 0}
           className="no-drag rounded-lg border border-ink-700 px-4 py-2 text-[13px] text-gray-300 hover:border-ink-600 disabled:opacity-30"
         >
-          ← Back
+          {tr('← Back')}
         </button>
 
         <div className="flex flex-1 items-center justify-center gap-1.5">
@@ -103,7 +104,7 @@ export default function Presentation() {
               <button
                 key={i}
                 onClick={() => setSlide(i)}
-                title={i === 0 ? 'Big picture' : plans[i - 1]?.title}
+                title={i === 0 ? tr('Big picture') : plans[i - 1]?.title}
                 className={cn(
                   'h-2.5 rounded-full transition-all',
                   i === slide ? 'w-7 bg-glass-accent' : done ? 'w-2.5 bg-glass-accent2' : 'w-2.5 bg-ink-700 hover:bg-ink-600'
@@ -115,13 +116,13 @@ export default function Presentation() {
 
         <div className="w-[120px] text-right">
           {isLast ? (
-            <span className="text-[12px] text-ink-600">that's everything 🎉</span>
+            <span className="text-[12px] text-ink-600">{tr("that's everything 🎉")}</span>
           ) : (
             <button
               onClick={() => setSlide(slide + 1)}
               className="no-drag rounded-lg bg-glass-accent px-5 py-2 text-[13px] font-semibold text-ink-950 hover:brightness-110"
             >
-              {atOverview ? 'Start →' : 'Next →'}
+              {atOverview ? tr('Start →') : tr('Next →')}
             </button>
           )}
         </div>

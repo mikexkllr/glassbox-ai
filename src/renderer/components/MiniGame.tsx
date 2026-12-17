@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { WalkthroughSection } from '@shared/types'
@@ -104,20 +105,20 @@ export default function SectionVault({ section, sectionId }: { section: Walkthro
       <div className="text-[30px]">{cracked ? '🔓' : '🔐'}</div>
       {cracked ? (
         <>
-          <div className="text-[13px] font-bold text-glass-accent2">Vault cracked ✓</div>
+          <div className="text-[13px] font-bold text-glass-accent2">{tr('Vault cracked ✓')}</div>
           <button onClick={() => setOpen(true)} className="no-drag mt-1 text-[11px] text-ink-600 hover:text-white">
-            replay for fun (no coins)
+            {tr('replay for fun (no coins)')}
           </button>
         </>
       ) : (
         <>
-          <div className="text-[14px] font-bold text-glass-warm">Hidden vault — coins inside 🪙</div>
-          <p className="mt-0.5 text-[11.5px] text-ink-600">Crack the tumblers to prove you read the code.</p>
+          <div className="text-[14px] font-bold text-glass-warm">{tr('Hidden vault — coins inside 🪙')}</div>
+          <p className="mt-0.5 text-[11.5px] text-ink-600">{tr('Crack the tumblers to prove you read the code.')}</p>
           <button
             onClick={() => setOpen(true)}
             className="no-drag mt-2 rounded-lg bg-gradient-to-r from-glass-warm to-glass-accent2 px-5 py-2 text-[13px] font-black text-ink-950 hover:scale-[1.02]"
           >
-            🔐 Crack the vault
+            {tr('🔐 Crack the vault')}
           </button>
         </>
       )}
@@ -138,7 +139,7 @@ function DecodeGame({
   onClose: () => void
 }) {
   const repoPath = useStore((s) => s.repoPath)
-  const ref = useStore((s) => s.feature)
+  const ref = useStore((s) => s.diff?.featureSha || s.feature)
   const award = useGame((s) => s.award)
   const rewardOnce = useGame((s) => s.rewardOnce)
   const breakCombo = useGame((s) => s.breakCombo)
@@ -172,7 +173,7 @@ function DecodeGame({
     const perfect = misses === 0
     if (!alreadyCracked) {
       const reward = 50 + (perfect ? 30 : 0)
-      const got = rewardOnce(`vault:${sectionId}`, reward, { reason: 'VAULT 🔓', sound: 'jackpot', confetti: true })
+      const got = rewardOnce(`vault:${sectionId}`, reward, { reason: tr('VAULT 🔓'), sound: 'jackpot', confetti: true })
       setPayout(got)
       pushFx({ kind: 'jackpot' })
       unlock('code_breaker')
@@ -181,7 +182,7 @@ function DecodeGame({
   }
 
   const crack = (e?: React.MouseEvent) => {
-    award(10, { x: e?.clientX, y: e?.clientY, reason: 'tumbler cracked 🔩', sound: 'chest' })
+    award(10, { x: e?.clientX, y: e?.clientY, reason: tr('tumbler cracked 🔩'), sound: 'chest' })
     if (i + 1 >= tumblers.length) setTimeout(finish, 500)
     else setTimeout(() => setI(i + 1), 500)
   }
@@ -202,7 +203,7 @@ function DecodeGame({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-[16px] font-bold text-white">🕵️ Crack the vault</h2>
+          <h2 className="flex items-center gap-2 text-[16px] font-bold text-white">{tr('🕵️ Crack the vault')}</h2>
           <button onClick={onClose} className="no-drag text-ink-600 hover:text-white">
             ✕
           </button>
@@ -211,16 +212,16 @@ function DecodeGame({
         {done ? (
           <div className="py-6 text-center">
             <VaultDoor open />
-            <div className="mt-2 text-[22px] font-black text-glass-warm">VAULT CRACKED!</div>
+            <div className="mt-2 text-[22px] font-black text-glass-warm">{tr('VAULT CRACKED!')}</div>
             <div className="mt-1 text-[14px] text-gray-300">
-              {misses === 0 ? 'Flawless run 🎯 — ' : ''}
-              {alreadyCracked ? 'already looted (no coins)' : `+${payout}🪙 hidden coins`}
+              {misses === 0 ? tr('Flawless run 🎯 — ') : ''}
+              {alreadyCracked ? tr('already looted (no coins)') : tr('+{0}🪙 hidden coins', payout)}
             </div>
             <button
               onClick={onClose}
               className="no-drag mt-5 rounded-lg bg-glass-accent px-6 py-2 text-[14px] font-semibold text-ink-950 hover:brightness-110"
             >
-              Claim &amp; close
+              {tr('Claim & close')}
             </button>
           </div>
         ) : (
@@ -237,18 +238,18 @@ function DecodeGame({
                     title={idx < i ? 'cracked' : idx === i ? 'cracking…' : 'locked'}
                   />
                 ))}
-                <span className="ml-2 text-[11px] text-ink-600">misses: {misses}</span>
+                <span className="ml-2 text-[11px] text-ink-600">{tr('misses:')} {misses}</span>
               </div>
 
               <div className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-glass-warm">
-                Tumbler {i + 1}/{tumblers.length} · {KIND_LABEL[t.kind]}
+                {tr('Tumbler')} {i + 1}/{tumblers.length} · {tr(KIND_LABEL[t.kind])}
               </div>
 
               {t.kind === 'dial' && <DialView key={i} t={t} line={files[t.file]?.[t.line - 1]} onCrack={crack} onMiss={miss} />}
               {t.kind === 'order' && <OrderView key={i} t={t} onCrack={crack} onMiss={miss} />}
               {t.kind === 'wire' && <WireView key={i} t={t} onCrack={crack} onMiss={miss} />}
 
-              <p className="mt-4 text-center text-[11px] text-ink-600">crack every tumbler to open the vault · +10🪙 each</p>
+              <p className="mt-4 text-center text-[11px] text-ink-600">{tr('crack every tumbler to open the vault · +10🪙 each')}</p>
             </>
           )
         )}
@@ -298,7 +299,7 @@ function DialView({ t, line, onCrack, onMiss }: { t: DialTumbler; line?: string;
   return (
     <div className="space-y-4">
       <p className="text-center text-[14px] text-gray-200">
-        After this line runs, dial in <code className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-glass-accent">{t.name}</code>
+        {tr('After this line runs, dial in')} <code className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-glass-accent">{t.name}</code>
       </p>
       {line !== undefined && (
         <pre className="overflow-x-auto rounded-lg border border-ink-700 bg-ink-950 p-3 font-mono text-[12.5px] text-gray-200">
@@ -323,7 +324,7 @@ function DialView({ t, line, onCrack, onMiss }: { t: DialTumbler; line?: string;
           )}
         >
           <div className="pointer-events-none absolute inset-x-0 top-1 text-center text-[11px] tracking-widest text-ink-600">
-            ▼ COMBINATION ▼
+            {tr('▼ COMBINATION ▼')}
           </div>
           <AnimatePresence mode="popLayout">
             <motion.div
@@ -357,7 +358,7 @@ function DialView({ t, line, onCrack, onMiss }: { t: DialTumbler; line?: string;
           disabled={locked}
           className="no-drag rounded-lg bg-gradient-to-r from-glass-warm to-glass-accent2 px-6 py-2 text-[13px] font-black text-ink-950 hover:scale-[1.02] disabled:opacity-50"
         >
-          {locked ? '🔓 tumbler set' : '🔒 lock it in'}
+          {locked ? tr('🔓 tumbler set') : tr('🔒 lock it in')}
         </button>
       </div>
     </div>
@@ -416,8 +417,7 @@ function OrderView({ t, onCrack, onMiss }: { t: OrderTumbler; onCrack: (e?: Reac
   return (
     <div className="space-y-4">
       <p className="text-center text-[14px] text-gray-200">
-        Put the steps of <code className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-glass-accent">{t.name}</code> in execution
-        order
+        {tr('Put the steps of')} <code className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-glass-accent">{t.name}</code> {tr('in execution order')}
       </p>
 
       <motion.div animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : {}} className="space-y-2">
@@ -462,9 +462,9 @@ function OrderView({ t, onCrack, onMiss }: { t: OrderTumbler; onCrack: (e?: Reac
           disabled={locked}
           className="no-drag rounded-lg bg-gradient-to-r from-glass-warm to-glass-accent2 px-6 py-2 text-[13px] font-black text-ink-950 hover:scale-[1.02] disabled:opacity-50"
         >
-          {locked ? '🔓 sequence aligned' : '🔒 lock the sequence'}
+          {locked ? tr('🔓 sequence aligned') : tr('🔒 lock the sequence')}
         </button>
-        {sel !== null && <p className="mt-1 text-[11px] text-glass-warm">tap another step to swap</p>}
+        {sel !== null && <p className="mt-1 text-[11px] text-glass-warm">{tr('tap another step to swap')}</p>}
       </div>
     </div>
   )
@@ -503,7 +503,7 @@ function WireView({ t, onCrack, onMiss }: { t: WireTumbler; onCrack: (e?: React.
 
   return (
     <div className="space-y-3">
-      <p className="text-center text-[14px] text-gray-200">Connect each symbol to what it does</p>
+      <p className="text-center text-[14px] text-gray-200">{tr('Connect each symbol to what it does')}</p>
       <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         {/* symbols */}
         <div className="space-y-2">
@@ -556,7 +556,7 @@ function WireView({ t, onCrack, onMiss }: { t: WireTumbler; onCrack: (e?: React.
         </div>
       </div>
       <p className="text-center text-[11px] text-ink-600">
-        {selSym === null ? 'tap a symbol on the left' : 'now tap what it does →'}
+        {selSym === null ? tr('tap a symbol on the left') : tr('now tap what it does →')}
       </p>
     </div>
   )

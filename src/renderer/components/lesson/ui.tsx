@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { cn } from '../../lib/files'
 
 type Tone = 'primary' | 'success' | 'danger' | 'warm' | 'ghost'
@@ -79,5 +80,36 @@ export function KeyBadge({ n, state }: { n: number; state: TileState }) {
     >
       {n}
     </span>
+  )
+}
+
+/** The little bit of markdown models put in prose anyway: fences, `code`, **bold**. */
+export function RichText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/```/).map((part, i) =>
+        i % 2 === 1 ? (
+          <pre key={i} className="my-2 overflow-x-auto rounded-lg bg-ink-950 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-gray-200">
+            {part.replace(/^[\w+-]*\n/, '').trimEnd()}
+          </pre>
+        ) : (
+          <span key={i} className="whitespace-pre-wrap">
+            {part.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((s, j) =>
+              s.startsWith('`') && s.length > 2 ? (
+                <code key={j} className="rounded bg-ink-950 px-1 py-0.5 font-mono text-[0.92em] text-glass-accent2">
+                  {s.slice(1, -1)}
+                </code>
+              ) : s.startsWith('**') && s.length > 4 ? (
+                <strong key={j} className="font-bold text-white">
+                  {s.slice(2, -2)}
+                </strong>
+              ) : (
+                <Fragment key={j}>{s}</Fragment>
+              )
+            )}
+          </span>
+        )
+      )}
+    </>
   )
 }

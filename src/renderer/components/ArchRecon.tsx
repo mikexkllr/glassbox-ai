@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { ArchFacet, ArchQuestion, DiffSummary, Overview } from '@shared/types'
@@ -164,12 +165,12 @@ export default function ArchRecon() {
   return (
     <div className="rounded-xl border border-glass-accent2/35 bg-gradient-to-b from-glass-accent2/8 to-transparent p-5">
       <div className="flex items-center gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wide text-glass-accent2">🛰 Architecture recon</span>
+        <span className="text-[11px] font-bold uppercase tracking-wide text-glass-accent2">{tr('🛰 Architecture recon')}</span>
         <div className="ml-auto flex items-center gap-1">
           {rounds.map((r, i) => (
             <span
               key={r.key}
-              title={rewarded[r.key] ? 'done' : i === pos ? 'you are here' : 'ahead'}
+              title={rewarded[r.key] ? tr('done') : i === pos ? tr('you are here') : tr('ahead')}
               className={cn(
                 'h-1.5 rounded-full transition-all',
                 rewarded[r.key] ? 'w-5 bg-glass-accent2' : i === pos ? 'w-5 bg-glass-warm' : 'w-2 bg-ink-700'
@@ -181,8 +182,7 @@ export default function ArchRecon() {
 
       {!allDone && (
         <p className="mt-1.5 text-[13px] leading-relaxed text-gray-300">
-          Call the shape of this thing <span className="text-glass-warm">before</span> you read it — being wrong here is
-          the point. Round {Math.min(pos + 1, rounds.length)} of {rounds.length}.
+          {tr('Call the shape of this thing before you read it — being wrong here is the point. Round {0} of {1}.', Math.min(pos + 1, rounds.length), rounds.length)}
         </p>
       )}
 
@@ -201,16 +201,16 @@ export default function ArchRecon() {
           {!round && (
             <div>
               <div className="flex items-center gap-2 text-[14px] font-bold text-glass-accent2">
-                <span className="text-[20px]">🛰</span> Recon complete — you have a model now.
+                <span className="text-[20px]">🛰</span> {tr('Recon complete — you have a model now.')}
               </div>
               <p className="mt-1 text-[13px] leading-relaxed text-ink-500">
-                Every section from here either confirms it or breaks it. That's the fun part.
+                {tr("Every section from here either confirms it or breaks it. That's the fun part.")}
               </p>
               <button
                 onClick={() => setSummaryOpen((o) => !o)}
                 className="no-drag mt-3 text-[12px] text-ink-600 hover:text-white"
               >
-                {summaryOpen ? '▾ hide what you called' : '▸ review what you called'}
+                {summaryOpen ? tr('▾ hide what you called') : tr('▸ review what you called')}
               </button>
               {summaryOpen && (
                 <div className="mt-3 space-y-2">
@@ -249,7 +249,7 @@ export default function ArchRecon() {
   )
 }
 
-function Continue({ onNext, label = 'Continue →' }: { onNext: () => void; label?: string }) {
+function Continue({ onNext, label = tr('Continue →') }: { onNext: () => void; label?: string }) {
   return (
     <button
       onClick={onNext}
@@ -285,7 +285,7 @@ function ScaleRound({
       rewardOnce(round.key, REWARD_SCALE, {
         x: e.clientX,
         y: e.clientY,
-        reason: 'called it 📐',
+        reason: tr('called it 📐'),
         sound: 'correct',
         confetti: true
       })
@@ -300,8 +300,8 @@ function ScaleRound({
 
   return (
     <div>
-      <p className="text-[14px] font-medium text-gray-100">📐 How much code does this change touch?</p>
-      <p className="mt-0.5 text-[11.5px] text-ink-600">one guess · +{REWARD_SCALE}🪙 if you call it</p>
+      <p className="text-[14px] font-medium text-gray-100">{tr('📐 How much code does this change touch?')}</p>
+      <p className="mt-0.5 text-[11.5px] text-ink-600">{tr('one guess · +{0}🪙 if you call it', REWARD_SCALE)}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {round.options.map((opt, i) => {
           const state =
@@ -330,9 +330,8 @@ function ScaleRound({
       {picked !== null && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           <div className="mt-3 rounded-lg bg-ink-900/70 p-3 text-[13px] leading-relaxed text-gray-200">
-            <span className="font-bold">{picked === round.correctIndex ? '🎯 Spot on. ' : '📏 Bigger picture: '}</span>
-            it's <span className="font-mono text-glass-accent2">{round.detail}</span>. Keep that number in your head —
-            it's how much you're on the hook for.
+            <span className="font-bold">{picked === round.correctIndex ? tr('🎯 Spot on. ') : tr('📏 Bigger picture: ')}</span>
+            <span className="font-mono text-glass-accent2">{round.detail}</span>{tr(". Keep that number in your head — it's how much you're on the hook for.")}
           </div>
           <Continue onNext={onNext} />
         </motion.div>
@@ -380,7 +379,7 @@ function OrderRound({
         rewardOnce(round.key, round.reward, {
           x: e.clientX,
           y: e.clientY,
-          reason: 'sequenced! 🔀',
+          reason: tr('sequenced! 🔀'),
           sound: 'jackpot',
           confetti: true
         })
@@ -407,7 +406,7 @@ function OrderRound({
     <div>
       <p className="text-[14px] font-medium text-gray-100">{round.title}</p>
       <p className="mt-0.5 text-[11.5px] text-ink-600">
-        {round.prompt} · +{round.reward}🪙 · {placed.length}/{round.items.length} placed
+        {round.prompt} · +{round.reward}🪙 · {tr('{0}/{1} placed', placed.length, round.items.length)}
       </p>
       <div className="mt-3 space-y-2">
         {display.map((i) => {
@@ -451,14 +450,14 @@ function OrderRound({
       {solved ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           <p className="mt-3 text-[13px] text-gray-200">
-            {gaveUp ? '👀 That’s the real order — worth a second look.' : '🎯 Nailed the order.'}
+            {gaveUp ? tr('👀 That’s the real order — worth a second look.') : tr('🎯 Nailed the order.')}
           </p>
           <Continue onNext={onNext} />
         </motion.div>
       ) : (
         misses >= 3 && (
           <button onClick={reveal} className="no-drag mt-3 text-[12px] text-ink-600 hover:text-white">
-            stuck? show me the order (no coins)
+            {tr('stuck? show me the order (no coins)')}
           </button>
         )
       )}
@@ -498,7 +497,7 @@ function QuizRound({
       award(first ? REWARD_ARCH_FIRST : REWARD_ARCH_RETRY, {
         x: e.clientX,
         y: e.clientY,
-        reason: first ? 'architect 🏗' : 'got there',
+        reason: first ? tr('architect 🏗') : tr('got there'),
         sound: 'correct',
         confetti: first
       })
@@ -515,7 +514,7 @@ function QuizRound({
     <div>
       <div className="mb-2 flex items-center gap-2">
         <span className="rounded-md bg-glass-accent2/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-glass-accent2">
-          {facet.emoji} {facet.label}
+          {facet.emoji} {tr(facet.label)}
         </span>
         <span className="text-[11px] text-ink-600">+{REWARD_ARCH_FIRST}🪙 first try</span>
       </div>
@@ -570,7 +569,7 @@ function QuizRound({
                 solved ? 'bg-glass-add/10' : 'bg-glass-warm/10'
               )}
             >
-              <span className="font-bold">{solved ? '🏗 That’s the shape. ' : '🤔 Not the model. '}</span>
+              <span className="font-bold">{solved ? tr('🏗 That’s the shape. ') : tr('🤔 Not the model. ')}</span>
               {q.explanation}
               {!solved && <div className="mt-1 text-[12px] text-glass-warm">Try again — pick another answer.</div>}
             </div>

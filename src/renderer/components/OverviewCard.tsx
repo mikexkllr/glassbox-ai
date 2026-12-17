@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useStore } from '../store'
 import { useStrings } from '../lib/i18n'
 import AgentStatus from './AgentStatus'
@@ -12,7 +13,7 @@ export default function OverviewCard() {
   return (
     <div className="rounded-xl border border-glass-accent/30 bg-gradient-to-b from-glass-accent/10 to-transparent p-5">
       <div className="mb-1 flex items-center gap-2 text-[11px] uppercase tracking-wide text-glass-accent">
-        <span>✦</span> The big picture
+        <span>✦</span> {tr('The big picture')}
       </div>
 
       {!overview ? (
@@ -39,7 +40,7 @@ export default function OverviewCard() {
             </div>
           )}
           <div className="mt-3 rounded-lg border border-ink-700 bg-ink-900/50 p-3">
-            <span className="text-[11px] uppercase tracking-wide text-ink-600">Why</span>
+            <span className="text-[11px] uppercase tracking-wide text-ink-600">{tr('Why')}</span>
             <p className="mt-0.5 text-[13.5px] leading-relaxed text-gray-300">{overview.why}</p>
           </div>
           {overview.highlights.length > 0 && (
@@ -71,7 +72,7 @@ export default function OverviewCard() {
                 <span className="font-mono">🧭 “{diff.topic}” @ {diff.feature}</span>
               ) : (
                 <>
-                  <span>{diff.files.length} files</span>
+                  <span>{tr('{0} files', diff.files.length)}</span>
                   <span className="text-glass-add">+{diff.totalAdditions}</span>
                   <span className="text-glass-del">−{diff.totalDeletions}</span>
                   <span className="font-mono">

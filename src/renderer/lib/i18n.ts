@@ -1,4 +1,5 @@
-import { resolveLanguage, type ArchFacet } from '@shared/types'
+import { CHROME_DE } from './chrome-de'
+import { resolveLanguage, type ArchFacet, type LearnerLevel, type TutorIntent } from '@shared/types'
 import { useStore } from '../store'
 
 export type Lang = 'en' | 'de'
@@ -31,6 +32,7 @@ export interface Strings {
   mistakesToRevisit: (n: number) => string
   findEveryPair: string
   comesBackLater: string
+  waitsInPractice: string
   correctAnswer: string
   strongAnswer: string
   praise: string[]
@@ -185,6 +187,64 @@ export interface Strings {
   railFlowSub: string
   railArcade: string
   railArcadeSub: string
+
+  // ── level ─────────────────────────────────────────────────────────────────
+  levelTitle: string
+  levelNames: Record<LearnerLevel, string>
+  levelAuto: (name: string) => string
+  levelPlan: Record<LearnerLevel, string>
+  levelNews: Record<'placed' | 'up' | 'down', string>
+  eyebrowPlacement: string
+  placementTitle: string
+  placementBody: string
+  placementBoth: string
+  placementQ1: string
+  placementE1: string
+  placementQ2: string
+  placementE2: string
+  placementQ3: string
+  placementE3: string
+
+  // ── interactive screens ───────────────────────────────────────────────────
+  eyebrowPicture: string
+  eyebrowPictureRecall: string
+  eyebrowRead: string
+  eyebrowTrace: string
+  eyebrowWhatIf: string
+  diagramHint: string
+  tapNodePrompt: string
+  tapNodeHint: string
+  readTogetherBullet: string
+  linesLabel: (from: number, to: number) => string
+  syntaxLabel: string
+  arrowHint: string
+  stepOf: (i: number, n: number) => string
+  nextStep: string
+  skipScreen: string
+  traceTitle: (name: string) => string
+  whatIfPrompt: (input: string) => string
+  whatIfHint: string
+  running: string
+  yourCodebase: string
+
+  // ── tutor ─────────────────────────────────────────────────────────────────
+  tutorTitle: string
+  tutorTagline: string
+  tutorHello: string
+  tutorOpen: string
+  tutorAskShort: string
+  tutorAskWhy: string
+  tutorIntents: Record<Exclude<TutorIntent, 'ask'>, string>
+  tutorPlaceholder: string
+  tutorSend: string
+  tutorStop: string
+  tutorStopped: string
+  tutorThinking: string
+  tutorFailed: string
+  errKey: string
+  errBusy: string
+  errOffline: string
+  tutorDig: string
 }
 
 const en: Strings = {
@@ -205,6 +265,7 @@ const en: Strings = {
   mistakesToRevisit: (n) => `${n} mistake${n === 1 ? '' : 's'} to revisit`,
   findEveryPair: 'Find every pair to continue.',
   comesBackLater: 'This one will come back before the lesson ends.',
+  waitsInPractice: 'Enough of this one for today — it’s waiting for you in Practice.',
   correctAnswer: 'Correct answer: ',
   strongAnswer: 'A strong answer: ',
   praise: ['Nice!', 'Correct!', 'You got it!', 'Spot on!', 'Exactly.', 'Great read!'],
@@ -315,7 +376,7 @@ const en: Strings = {
   finaleTopic: 'Journey complete',
   finaleTopicSub: 'You answered your question',
   buildingCourse: 'Building your course…',
-  buildingCourseSub: 'The agent is reading the whole change to plan your lessons.',
+  buildingCourseSub: 'The agent is reading the code to plan your lessons.',
   couldNotBuild: "Couldn't build the walkthrough",
   bigPictureBtn: '📖 Big picture',
   yourQuestion: '🧭 Your question',
@@ -356,7 +417,72 @@ const en: Strings = {
   railFlow: 'Data flow',
   railFlowSub: 'Watch values move through it',
   railArcade: 'Arcade',
-  railArcadeSub: 'Mini-games, shop and quests'
+  railArcadeSub: 'Mini-games, shop and quests',
+
+  levelTitle: '📈 Your reading level',
+  levelNames: { new: 'New to code', some: 'Know the basics', fluent: 'Fluent reader' },
+  levelAuto: (name) => `Automatic — ${name}`,
+  levelPlan: {
+    new: 'Lessons read the code with you line by line and explain the symbols too.',
+    some: 'Lessons let you guess first, then read the code with you.',
+    fluent: 'Lessons skip the basics and ask harder questions.'
+  },
+  levelNews: {
+    placed: 'Your lessons are set up',
+    up: 'You read code better now — lessons step up',
+    down: 'Lessons will take it slower'
+  },
+  eyebrowPlacement: '👋 Getting to know you',
+  placementTitle: 'Three tiny bits of code',
+  placementBody:
+    "They show where your lessons should start. Never seen code before? Good — guess, or tap “Can't tell”. Nothing here counts against you.",
+  placementBoth: 'Both messages',
+  placementQ1: 'What does this show?',
+  placementE1: '15 is less than 18, so the part after “if” is skipped and the “else” part runs.',
+  placementQ2: 'What comes out at the end?',
+  placementE2: 'Only prices above 10 are added: 20 + 30 = 50. The 10 is not above 10, so it stays out.',
+  placementQ3: 'What does the last line give back?',
+  placementE3: 'The first call works out 6 and keeps it. Every later call gets that kept 6, whatever you pass in.',
+
+  eyebrowPicture: '🗺 The picture',
+  eyebrowPictureRecall: 'Where does it go?',
+  eyebrowRead: '📖 Read it together',
+  eyebrowTrace: '🎬 Follow the value',
+  eyebrowWhatIf: '🎛 What if?',
+  diagramHint: 'Step through it to see what happens. Tap a box to find out what it does.',
+  tapNodePrompt: 'Where does this go next?',
+  tapNodeHint: 'Tap a box.',
+  readTogetherBullet: 'We read the code together, then you try',
+  linesLabel: (a, b) => (a === b ? `Line ${a}` : `Lines ${a}–${b}`),
+  syntaxLabel: 'How to read it:',
+  arrowHint: '← → to step',
+  stepOf: (i, n) => `Step ${i} of ${n}`,
+  nextStep: 'Next step',
+  skipScreen: 'Skip this screen',
+  traceTitle: (name) => `Follow ${name} through the code`,
+  whatIfPrompt: (input) => `What happens with ${input}?`,
+  whatIfHint: 'Switch between inputs and watch which lines run.',
+  running: 'Running…',
+  yourCodebase: '🎓 Your codebase',
+
+  tutorTitle: 'Glint, your tutor',
+  tutorTagline: 'Sees what you see. Ask anything.',
+  tutorHello:
+    "Hi, I'm Glint. Stuck on a word, a symbol or the whole idea? Ask — there are no silly questions. While a question is open I give hints, not answers.",
+  tutorOpen: 'Ask Glint',
+  tutorAskShort: 'Ask me',
+  tutorAskWhy: 'Ask Glint why ›',
+  tutorIntents: { hint: 'Give me a hint', simpler: 'Say it simpler', 'why-wrong': 'Why was I wrong?', example: 'Show an example' },
+  tutorPlaceholder: 'Ask about this screen…',
+  tutorSend: 'Send',
+  tutorStop: 'Stop',
+  tutorStopped: 'Stopped.',
+  tutorThinking: 'Thinking…',
+  tutorFailed: "I couldn't answer that",
+  errKey: 'Your AI provider rejected the API key. Check it under ••• → Settings.',
+  errBusy: 'Your AI provider is busy or your quota is used up. Wait a minute and try again.',
+  errOffline: "Can't reach your AI provider. Check your internet connection and try again.",
+  tutorDig: 'Look in the repo (takes longer)'
 }
 
 const de: Strings = {
@@ -377,6 +503,7 @@ const de: Strings = {
   mistakesToRevisit: (n) => `${n} Fehler kommen nochmal`,
   findEveryPair: 'Finde alle Paare, um weiterzumachen.',
   comesBackLater: 'Diese Frage kommt vor Ende der Lektion nochmal.',
+  waitsInPractice: 'Genug davon für heute — sie wartet in der Übung auf dich.',
   correctAnswer: 'Richtige Antwort: ',
   strongAnswer: 'So klingt eine gute Antwort: ',
   praise: ['Stark!', 'Richtig!', 'Genau!', 'Sitzt!', 'Perfekt.', 'Gut gelesen!'],
@@ -487,7 +614,7 @@ const de: Strings = {
   finaleTopic: 'Reise abgeschlossen',
   finaleTopicSub: 'Du hast deine Frage beantwortet',
   buildingCourse: 'Dein Kurs wird gebaut…',
-  buildingCourseSub: 'Der Agent liest die ganze Änderung, um deine Lektionen zu planen.',
+  buildingCourseSub: 'Der Agent liest den Code, um deine Lektionen zu planen.',
   couldNotBuild: 'Der Rundgang konnte nicht gebaut werden',
   bigPictureBtn: '📖 Großes Bild',
   yourQuestion: '🧭 Deine Frage',
@@ -528,7 +655,72 @@ const de: Strings = {
   railFlow: 'Datenfluss',
   railFlowSub: 'Sieh zu, wie Werte durchlaufen',
   railArcade: 'Arcade',
-  railArcadeSub: 'Minispiele, Shop und Quests'
+  railArcadeSub: 'Minispiele, Shop und Quests',
+
+  levelTitle: '📈 Dein Leselevel',
+  levelNames: { new: 'Neu im Code', some: 'Grundlagen sitzen', fluent: 'Liest fließend' },
+  levelAuto: (name) => `Automatisch — ${name}`,
+  levelPlan: {
+    new: 'Die Lektionen lesen den Code Zeile für Zeile mit dir und erklären auch die Zeichen.',
+    some: 'Die Lektionen lassen dich erst raten und lesen den Code dann mit dir.',
+    fluent: 'Die Lektionen überspringen die Grundlagen und fragen schwerer.'
+  },
+  levelNews: {
+    placed: 'Deine Lektionen sind eingestellt',
+    up: 'Du liest Code jetzt besser — die Lektionen ziehen an',
+    down: 'Die Lektionen gehen es ruhiger an'
+  },
+  eyebrowPlacement: '👋 Kurz kennenlernen',
+  placementTitle: 'Drei winzige Stücke Code',
+  placementBody:
+    'Sie zeigen, wo deine Lektionen anfangen sollen. Noch nie Code gesehen? Super — rate, oder tippe auf „Keine Ahnung“. Hier zählt nichts gegen dich.',
+  placementBoth: 'Beide Meldungen',
+  placementQ1: 'Was wird hier angezeigt?',
+  placementE1: '15 ist kleiner als 18, also wird der Teil nach „if“ übersprungen und der „else“-Teil läuft.',
+  placementQ2: 'Was kommt am Ende heraus?',
+  placementE2: 'Nur Preise über 10 werden addiert: 20 + 30 = 50. Die 10 ist nicht größer als 10 und bleibt draußen.',
+  placementQ3: 'Was gibt die letzte Zeile zurück?',
+  placementE3: 'Der erste Aufruf berechnet 6 und merkt sie sich. Jeder spätere bekommt diese 6, egal was du übergibst.',
+
+  eyebrowPicture: '🗺 Das Bild',
+  eyebrowPictureRecall: 'Wohin geht es?',
+  eyebrowRead: '📖 Gemeinsam lesen',
+  eyebrowTrace: '🎬 Dem Wert folgen',
+  eyebrowWhatIf: '🎛 Was wäre, wenn?',
+  diagramHint: 'Geh Schritt für Schritt durch. Tippe ein Kästchen an, um zu sehen, was es macht.',
+  tapNodePrompt: 'Wohin geht das als Nächstes?',
+  tapNodeHint: 'Tippe ein Kästchen an.',
+  readTogetherBullet: 'Wir lesen den Code zusammen, dann bist du dran',
+  linesLabel: (a, b) => (a === b ? `Zeile ${a}` : `Zeilen ${a}–${b}`),
+  syntaxLabel: 'So liest man das:',
+  arrowHint: '← → zum Blättern',
+  stepOf: (i, n) => `Schritt ${i} von ${n}`,
+  nextStep: 'Nächster Schritt',
+  skipScreen: 'Überspringen',
+  traceTitle: (name) => `Folge ${name} durch den Code`,
+  whatIfPrompt: (input) => `Was passiert bei ${input}?`,
+  whatIfHint: 'Wechsle die Eingabe und schau, welche Zeilen laufen.',
+  running: 'Läuft…',
+  yourCodebase: '🎓 Deine Codebase',
+
+  tutorTitle: 'Glint, dein Tutor',
+  tutorTagline: 'Sieht, was du siehst. Frag einfach.',
+  tutorHello:
+    'Hi, ich bin Glint. Hängst du an einem Wort, einem Zeichen oder der ganzen Idee? Frag — dumme Fragen gibt es nicht. Solange eine Aufgabe offen ist, gebe ich Tipps, keine Lösungen.',
+  tutorOpen: 'Glint fragen',
+  tutorAskShort: 'Frag mich',
+  tutorAskWhy: 'Glint fragen, warum ›',
+  tutorIntents: { hint: 'Gib mir einen Tipp', simpler: 'Sag es einfacher', 'why-wrong': 'Warum war das falsch?', example: 'Zeig ein Beispiel' },
+  tutorPlaceholder: 'Frag etwas zu diesem Bildschirm…',
+  tutorSend: 'Senden',
+  tutorStop: 'Stopp',
+  tutorStopped: 'Angehalten.',
+  tutorThinking: 'Ich denke nach…',
+  tutorFailed: 'Das konnte ich nicht beantworten',
+  errKey: 'Dein KI-Anbieter hat den API-Schlüssel abgelehnt. Prüf ihn unter ••• → Einstellungen.',
+  errBusy: 'Dein KI-Anbieter ist überlastet oder dein Kontingent ist aufgebraucht. Warte kurz und versuch es nochmal.',
+  errOffline: 'Dein KI-Anbieter ist nicht erreichbar. Prüf deine Internetverbindung und versuch es nochmal.',
+  tutorDig: 'Im Repo nachsehen (dauert länger)'
 }
 
 export const STRINGS: Record<Lang, Strings> = { en, de }
@@ -542,4 +734,24 @@ export function useLang(): Lang {
 /** The strings for the current language. */
 export function useStrings(): Strings {
   return STRINGS[useLang()]
+}
+
+export type Say = (en: string, de: string) => string
+
+/** For one-off chrome text outside the lessons: both languages side by side, where they're used. */
+export function useSay(): Say {
+  return sayIn(useLang())
+}
+
+/** Same, outside React (store errors). */
+export const say: Say = (en, de) => sayIn(resolveLanguage(useStore.getState().settings?.language, navigator.language))(en, de)
+
+const sayIn =
+  (lang: Lang): Say =>
+  (en, de) =>
+    lang === 'de' ? de : en
+
+/** Text around the lessons (arcade, shop, games), looked up by its English wording. See chrome-de.ts. */
+export function tr(en: string, ...values: Array<string | number>): string {
+  return say(en, CHROME_DE[en] ?? en).replace(/\{(\d)\}/g, (_, i) => String(values[Number(i)] ?? ''))
 }

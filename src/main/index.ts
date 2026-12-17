@@ -47,8 +47,13 @@ function createWindow(): void {
   win.on('ready-to-show', () => win.show())
 
   win.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    // Only the web: openExternal hands anything else (file:, custom schemes) to the OS.
+    if (/^https?:\/\//i.test(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
+  })
+  // The app is one page. A link in generated text must not be able to replace it.
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== win.webContents.getURL()) e.preventDefault()
   })
 
   if (process.env['ELECTRON_RENDERER_URL']) {

@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import * as THREE from 'three'
@@ -246,7 +247,7 @@ export default function BugBlaster3D({ onBack }: { onBack: () => void }) {
     if (phase !== 'done') return
     const s = scoreRef.current
     if (s > 0) {
-      const got = award(s * COINS_PER_BUG, { reason: `${s} bugs zapped! 🪰`, sound: 'jackpot', confetti: s >= 10 })
+      const got = award(s * COINS_PER_BUG, { reason: tr('{0} bugs zapped! 🪰', s), sound: 'jackpot', confetti: s >= 10 })
       setReward(got)
       if (s >= 15) unlock('exterminator')
     }
@@ -264,9 +265,9 @@ export default function BugBlaster3D({ onBack }: { onBack: () => void }) {
     <div>
       <div className="mb-3 flex items-center gap-2">
         <button onClick={onBack} className="no-drag text-[12px] text-ink-600 hover:text-white">
-          ← games
+          {tr('← games')}
         </button>
-        <span className="text-[13px] font-semibold text-white">Bug Blaster 3D</span>
+        <span className="text-[13px] font-semibold text-white">{tr('Bug Blaster 3D')}</span>
         {phase === 'play' && (
           <span className="ml-auto flex items-center gap-3 font-mono text-[13px] tabular-nums">
             <span className="font-bold text-glass-accent2">🪰 {score}</span>
@@ -279,16 +280,16 @@ export default function BugBlaster3D({ onBack }: { onBack: () => void }) {
         <div className="py-8 text-center">
           <div className="text-[52px]">🪰</div>
           <p className="mx-auto mb-1 max-w-xs text-[13px] text-gray-200">
-            Bugs escaped into 3D space. Zap as many as you can in {ROUND_SECONDS} seconds.
+            {tr('Bugs escaped into 3D space. Zap as many as you can in')} {ROUND_SECONDS} {tr('seconds.')}
           </p>
           <p className="mb-5 text-[11.5px] text-ink-600">
-            green bug = 1 point · golden bug = 3 · +{COINS_PER_BUG}🪙 per point
+            {tr('green bug = 1 point · golden bug = 3 · +')}{COINS_PER_BUG}{tr('🪙 per point')}
           </p>
           <button
             onClick={startRound}
             className="no-drag rounded-xl bg-glass-accent px-6 py-2.5 text-[14px] font-bold text-ink-950 hover:brightness-110"
           >
-            Start blasting
+            {tr('Start blasting')}
           </button>
         </div>
       )}
@@ -304,18 +305,18 @@ export default function BugBlaster3D({ onBack }: { onBack: () => void }) {
       {phase === 'done' && (
         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="py-6 text-center">
           <div className="text-[48px]">{score >= 15 ? '🏆' : score > 0 ? '🎉' : '🫠'}</div>
-          <div className="text-[20px] font-black text-white">{score} bugs zapped</div>
+          <div className="text-[20px] font-black text-white">{score} {tr('bugs zapped')}</div>
           {reward > 0 ? (
             <div className="text-[16px] font-black text-glass-warm">+{reward}🪙</div>
           ) : (
-            <div className="text-[13px] text-ink-600">not a single one… they're still out there</div>
+            <div className="text-[13px] text-ink-600">{tr("not a single one… they're still out there")}</div>
           )}
           <div className="mt-4 flex justify-center gap-2">
             <button onClick={startRound} className="no-drag rounded-lg bg-glass-accent px-4 py-2 text-[13px] font-semibold text-ink-950 hover:brightness-110">
-              Play again
+              {tr('Play again')}
             </button>
             <button onClick={onBack} className="no-drag rounded-lg border border-ink-700 px-4 py-2 text-[13px] hover:border-ink-600">
-              Back
+              {tr('Back')}
             </button>
           </div>
         </motion.div>

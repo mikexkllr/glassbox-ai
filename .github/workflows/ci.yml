@@ -1,6 +1,6 @@
 name: CI
 
-# Every pull request gets the same two checks the release run does, so a
+# Every pull request gets the same checks the release run does, so a
 # contributor finds out here rather than from a broken release.
 on:
   pull_request:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck & build
+    name: Typecheck, test & build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,4 +26,5 @@ jobs:
       # `electron-vite build` strips the types instead of checking them, so the
       # build alone would happily ship a type error. Both, in that order.
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build

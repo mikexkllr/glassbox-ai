@@ -1,7 +1,7 @@
 {
   "name": "glassbox",
   "version": "0.1.0",
-  "description": "Glassbox \u2014 an interactive walkthrough that makes AI-written code effortless to understand.",
+  "description": "Glassbox — an interactive walkthrough that makes AI-written code effortless to understand.",
   "main": "./out/main/index.js",
   "author": "Glassbox",
   "license": "MIT",
@@ -13,6 +13,7 @@
     "icons": "node scripts/gen-icons.mjs",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "pack": "electron-vite build && electron-builder --dir",
     "dist": "electron-vite build && electron-builder",
@@ -59,6 +60,7 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
     "vite": "^6.0.0",
+    "vitest": "^3.2.7",
     "zustand": "^5.0.14"
   },
   "build": {

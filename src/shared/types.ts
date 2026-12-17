@@ -652,6 +652,59 @@ export interface ChunkStory {
   gotcha?: string
 }
 
+/**
+ * One stop of the line-by-line reading: a few consecutive lines and what they
+ * say, in plain words. This is what teaches someone to READ code rather than to
+ * read about it.
+ */
+export interface ReadStep {
+  startLine: number
+  endLine: number
+  /** The lines, read out loud in everyday language. */
+  plain: string
+  /** The notation itself explained ("=> makes a small function") — shown to people new to code. */
+  syntax?: string
+}
+
+/** One thing to try in a {@link WhatIf}: an input, the lines that run for it, and what comes out. */
+export interface WhatIfCase {
+  input: string
+  /** 1-based line numbers (new file numbering) that execute for this input. */
+  lines: number[]
+  result: string
+  why: string
+}
+
+/** An interactive block: change the input, watch which lines run and what comes out. */
+export interface WhatIf extends CodeAnchor {
+  question: string
+  cases: WhatIfCase[]
+}
+
+/** One box in a concept picture. */
+export interface ConceptNode {
+  id: string
+  label: string
+  /** A single emoji. */
+  icon: string
+  /** What this part is for, in everyday words. */
+  plain: string
+}
+
+/** One hop in a concept picture: something travels from one box to another. */
+export interface ConceptStep {
+  from: string
+  to: string
+  label: string
+}
+
+/** The idea as a picture the reader steps through, before any code. */
+export interface ConceptDiagram {
+  caption: string
+  nodes: ConceptNode[]
+  steps: ConceptStep[]
+}
+
 /** 'context' = not part of a diff — existing code explored in a topic journey. */
 export type ChunkChangeKind = 'added' | 'modified' | 'removed' | 'context'
 
@@ -675,6 +728,8 @@ export interface WalkChunk extends CodeAnchor {
   check?: ChunkCheck
   /** A simplified version of this block's idea, taught before the real code. Absent on older cached sessions. */
   mini?: MiniExample
+  /** The block read line by line. Absent on older cached sessions. */
+  read?: ReadStep[]
 }
 
 export type SymbolKind = 'variable' | 'function' | 'type' | 'constant' | 'parameter' | 'import' | 'other'
@@ -841,6 +896,10 @@ export interface WalkthroughSection {
   plainSummaryDeep: string
   /** The plain-language idea taught before any code. Absent on older cached sessions. */
   primer?: Primer
+  /** The idea as a steppable picture. Absent on older cached sessions. */
+  diagram?: ConceptDiagram
+  /** "Change the input, watch what runs." Absent on older cached sessions. */
+  whatIf?: WhatIf
   files: string[]
   chunks: WalkChunk[]
   inlineExplanations: InlineExplanation[]
@@ -875,6 +934,8 @@ export interface Overview {
   highlights: string[]
   /** The plain-language idea of the whole change, taught before anything else. */
   primer?: Primer
+  /** The whole system as a steppable picture. Absent on older cached sessions. */
+  diagram?: ConceptDiagram
   /** The architecture warm-up shown before the sections. Absent on older cached sessions. */
   archChallenge?: ArchChallenge
   sections: SectionPlan[]
@@ -910,6 +971,52 @@ export interface ChatMessage {
 }
 
 // ---------------------------------------------------------------------------
+// The learner, and the tutor that sits next to them in a lesson
+// ---------------------------------------------------------------------------
+
+/**
+ * How comfortable someone is reading code. Never asked for: it's inferred from
+ * how they answer (see renderer/lib/learner.ts) and can be overridden.
+ */
+export type LearnerLevel = 'new' | 'some' | 'fluent'
+
+/** What the learner asked the tutor for. 'ask' = their own words. */
+export type TutorIntent = 'hint' | 'simpler' | 'why-wrong' | 'example' | 'ask'
+
+/** What's on the learner's screen, so the tutor can talk about "this". */
+export interface TutorScreen {
+  lessonTitle: string
+  kind: string
+  /** The question or the text being taught. */
+  text: string
+  options?: string[]
+  /** What the learner has picked or written so far. */
+  picked?: string
+  /** True once the answer has been checked — before that the tutor must not give it away. */
+  answered: boolean
+  /** Whether the checked answer was right. */
+  correct?: boolean
+  answer?: string
+  code?: CodeAnchor
+  /** Code that isn't a file in the repo: the simplified example, a warm-up snippet. */
+  snippet?: string
+}
+
+export interface TutorRequest {
+  /** Streams back as `token` events on scope `tutor:<id>`. */
+  id: string
+  intent: TutorIntent
+  /** The learner's own question, for intent 'ask'. */
+  question: string
+  level: LearnerLevel
+  screen: TutorScreen
+  history: { role: 'user' | 'assistant'; content: string }[]
+}
+
+/** The question behind "teach me this whole codebase" — a topic journey with a fixed topic. */
+export const CODEBASE_TOPIC = 'How does this codebase work, from start to finish?'
+
+// ---------------------------------------------------------------------------
 // Persisted session (per repo+base+feature)
 // ---------------------------------------------------------------------------
 
@@ -918,11 +1025,27 @@ export interface PersistedSession {
   repoPath: string
   base: string
   feature: string
+  /** The snapshot the course was built from, so it can be resumed as it was. Absent on older sessions. */
+  diff?: DiffSummary
   overview?: Overview
   sections: Record<string, WalkthroughSection>
   walked: string[]
   /** Flags the reader raised during the Bug Hunt / review. */
   findings: UserFinding[]
+  updatedAt: number
+}
+
+/** A saved course, as listed on the start screen. */
+export interface CourseSummary {
+  key: string
+  repoPath: string
+  title: string
+  mode: JourneyMode
+  topic?: string
+  base: string
+  feature: string
+  done: number
+  total: number
   updatedAt: number
 }
 
@@ -955,11 +1078,17 @@ export interface GlassboxApi {
   askWhy: (diff: DiffSummary, question: string, context: string) => Promise<{ answer: string; trail: TrailEntry[] }>
   chat: (diff: DiffSummary, history: ChatMessage[], question: string, context?: string) => Promise<{ answer: string; trail: TrailEntry[] }>
   explainDeeper: (diff: DiffSummary, anchor: CodeAnchor, current: string) => Promise<{ answer: string; trail: TrailEntry[] }>
-  scoreAnswer: (diff: DiffSummary, question: string, reference: string, userAnswer: string) => Promise<ScoreResult>
+  scoreAnswer: (diff: DiffSummary, question: string, reference: string, userAnswer: string, level?: LearnerLevel) => Promise<ScoreResult>
   /** AI-validate a free-form review flag the user raised (anti-farming + teaching). */
   assessFinding: (diff: DiffSummary, anchor: CodeAnchor, note: string) => Promise<FindingAssessment>
   generateReview: (diff: DiffSummary, decision: ReviewDecision, notes: string) => Promise<ReviewDraft>
 
+  /** Ask the in-lesson tutor. Resolves with the full reply; tokens stream on scope `tutor:<id>`. */
+  askTutor: (diff: DiffSummary, request: TutorRequest) => Promise<string>
+  cancelTutor: (id: string) => Promise<void>
+
+  /** Resumable courses, most recent first. */
+  listCourses: () => Promise<CourseSummary[]>
   loadSession: (key: string) => Promise<PersistedSession | null>
   saveSession: (session: PersistedSession) => Promise<void>
 

@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useGame, XP_PER_LEVEL, DAILY_GOAL_XP, rankTitle } from '../game/store'
@@ -47,14 +48,14 @@ export default function CoinHud() {
       {/* daily streak — lit once today's lesson is done */}
       <div
         className={cn('flex items-center gap-1 rounded-full px-2 py-1 text-[13px] font-extrabold', safe ? 'text-glass-warm' : 'text-ink-600')}
-        title={safe ? `${streak}-day streak — safe today` : streak > 0 ? `${streak}-day streak — finish a lesson today to keep it` : 'Finish a lesson to start a streak'}
+        title={safe ? tr('{0}-day streak — safe today', streak) : streak > 0 ? tr('{0}-day streak — finish a lesson today to keep it', streak) : tr('Finish a lesson to start a streak')}
       >
         <span className={cn(!safe && 'grayscale')}>🔥</span>
         {streak}
       </div>
 
       {/* daily goal ring */}
-      <div className="flex items-center gap-1 rounded-full px-1.5 py-1" title={`Daily goal: ${xpToday}/${DAILY_GOAL_XP} XP`}>
+      <div className="flex items-center gap-1 rounded-full px-1.5 py-1" title={tr('Daily goal: {0}/{1} XP', xpToday, DAILY_GOAL_XP)}>
         <GoalRing frac={goal} />
         <span className={cn('text-[12px] font-bold tabular-nums', goal >= 1 ? 'text-glass-warm' : 'text-gray-300')}>
           {xpToday}
@@ -70,15 +71,15 @@ export default function CoinHud() {
         animate={{ scale: [1, 1.12, 1] }}
         transition={{ duration: 0.3 }}
         className="flex items-center gap-1 rounded-full px-2 py-1"
-        title="Coins — spend them on your verdict, or in the arcade"
+        title={tr('Coins — spend them on your verdict, or in the arcade')}
       >
         <span className="text-[14px]">{glyph}</span>
         <span className="font-mono text-[13px] font-bold tabular-nums text-glass-warm">{shown}</span>
       </motion.div>
 
       {/* level */}
-      <div className="flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-850 px-2.5 py-1" title={`${rankTitle(level)} — ${xp % XP_PER_LEVEL}/${XP_PER_LEVEL} XP to the next level`}>
-        <span className="text-[11px] font-bold text-glass-accent">LVL {level}</span>
+      <div className="flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-850 px-2.5 py-1" title={tr('{0} — {1}/{2} XP to the next level', rankTitle(level), xp % XP_PER_LEVEL, XP_PER_LEVEL)}>
+        <span className="text-[11px] font-bold text-glass-accent">{tr('LVL')} {level}</span>
         <div className="h-1.5 w-10 overflow-hidden rounded-full bg-ink-800">
           <div className="h-full rounded-full bg-glass-accent transition-all" style={{ width: `${pct}%` }} />
         </div>
@@ -141,7 +142,7 @@ function BoostPills() {
             key={p.id}
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            title={`${p.name} — ${p.blurb}`}
+            title={`${tr(p.name)} — ${tr(p.blurb)}`}
             className="flex items-center gap-1 rounded-full border border-glass-accent2/40 bg-glass-accent2/10 px-2 py-1 text-[11px] font-bold text-glass-accent2"
           >
             <motion.span animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 1.2, repeat: Infinity }}>

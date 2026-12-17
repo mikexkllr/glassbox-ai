@@ -199,3 +199,47 @@ body {
   background: rgba(248, 81, 73, 0.2) !important;
   box-shadow: inset 3px 0 0 #f85149;
 }
+
+/* lesson: lines that are running / being read, and everything that isn't */
+.line-lit {
+  background: rgba(94, 224, 192, 0.14) !important;
+  box-shadow: inset 3px 0 0 #5ee0c0;
+}
+.line-now {
+  background: rgba(94, 224, 192, 0.3) !important;
+  box-shadow: inset 3px 0 0 #5ee0c0;
+}
+.line-dim {
+  opacity: 0.38;
+}
+.code-line {
+  transition: background 0.18s ease, opacity 0.18s ease;
+}
+
+/* lesson: the thing travelling along an arrow in a concept picture */
+@keyframes gb-packet {
+  0% { offset-distance: 0%; opacity: 0; }
+  12%, 82% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+.gb-packet { animation: gb-packet 1.7s ease-in-out infinite; offset-rotate: 0deg; }
+
+/* Glint, the tutor */
+@keyframes gb-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.gb-blink { animation: gb-blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Frozen at the arrow's midpoint rather than blinked out at its end. */
+  .gb-packet { animation: none !important; offset-distance: 50%; }
+}
+
+/* Keyboard users can see where they are; mouse clicks stay clean. */
+button:focus-visible {
+  outline: 2px solid #7c9cff;
+  outline-offset: 2px;
+}

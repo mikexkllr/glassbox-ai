@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { CodingChallenge as ChallengeType, ScoreResult } from '@shared/types'
@@ -66,17 +67,17 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
       // Only the FIRST submission for this section pays out — otherwise a retry
       // could re-earn the score-scaled bonus indefinitely on already-correct code.
       const firstAttempt = !useGame.getState().rewarded[`challenge:${sectionId}`]
-      rewardOnce(`challenge:${sectionId}`, 12, { reason: 'took the challenge ⚒️' })
+      rewardOnce(`challenge:${sectionId}`, 12, { reason: tr('took the challenge ⚒️') })
       if (firstAttempt) {
         const bonus = Math.max(0, Math.round((res.score / 100) * MAX_BONUS) - hintsUsed * HINT_COST)
         if (bonus > 0)
-          award(bonus, { x: e.clientX, y: e.clientY, reason: `${res.score}/100 forged!`, sound: 'jackpot', confetti: res.score >= 80 })
+          award(bonus, { x: e.clientX, y: e.clientY, reason: tr('{0}/100 forged!', res.score), sound: 'jackpot', confetti: res.score >= 80 })
         if (res.score >= 70) unlock('code_smith')
         if (res.score >= 90 && hintsUsed === 0) unlock('no_hints')
       }
       if (res.score < 40) breakCombo()
     } catch {
-      res = { score: 50, verdict: 'Nice attempt!', good: 'You gave it a real shot.', missing: 'Could not reach the model to score it.' }
+      res = { score: 50, verdict: tr('Nice attempt!'), good: tr('You gave it a real shot.'), missing: tr('Could not reach the model to score it.') }
     }
     setScore(res)
     setChallengeResult(sectionId, { code, score: res, hintsUsed })
@@ -101,13 +102,13 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
     <div className="rounded-xl border border-glass-accent2/30 bg-glass-accent2/5 p-3">
       <div className="mb-2 flex items-center gap-2">
         <span className="text-[16px]">⚒️</span>
-        <span className="text-[13px] font-semibold text-white">Coding Challenge: {challenge.title}</span>
-        <span className={cn('rounded px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider', meta.cls)}>{meta.label}</span>
+        <span className="text-[13px] font-semibold text-white">{tr('Coding Challenge:')} {challenge.title}</span>
+        <span className={cn('rounded px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider', meta.cls)}>{tr(meta.label)}</span>
         <span className="ml-auto font-mono text-[10.5px] text-ink-600">{challenge.language}</span>
       </div>
       <p className="mb-1 text-[13px] leading-relaxed text-gray-200">{challenge.brief}</p>
       <p className="mb-2 text-[11px] text-ink-600">
-        Fill the gap for up to <span className="font-bold text-glass-warm">+{12 + MAX_BONUS}🪙</span> — each hint costs {HINT_COST}🪙 of the bonus.
+        {tr('Fill the gap for up to')} <span className="font-bold text-glass-warm">+{12 + MAX_BONUS}🪙</span> {tr('— each hint costs')} {HINT_COST}{tr('🪙 of the bonus.')}
       </p>
 
       <textarea
@@ -128,7 +129,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
         <div className="mb-2 space-y-1.5">
           {challenge.hints.slice(0, hintsUsed).map((h, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="rounded-md border border-glass-warm/30 bg-glass-warm/5 px-2.5 py-1.5 text-[12.5px] text-gray-200">
-              <span className="mr-1 text-[10.5px] font-bold uppercase tracking-wide text-glass-warm">Hint {i + 1}:</span>
+              <span className="mr-1 text-[10.5px] font-bold uppercase tracking-wide text-glass-warm">{tr('Hint')} {i + 1}:</span>
               {h}
             </motion.div>
           ))}
@@ -142,7 +143,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
             disabled={scoring || !code.trim() || code.trim() === challenge.starterCode.trim()}
             className="no-drag rounded-lg bg-glass-accent2 px-4 py-1.5 text-[12.5px] font-semibold text-ink-950 hover:brightness-110 disabled:opacity-50"
           >
-            {scoring ? 'Forging verdict…' : 'Submit code ⚒️'}
+            {scoring ? tr('Forging verdict…') : tr('Submit code ⚒️')}
           </button>
           {hintsUsed < challenge.hints.length && (
             <button
@@ -150,11 +151,11 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
               disabled={scoring}
               className="no-drag rounded-lg border border-glass-warm/40 px-3 py-1.5 text-[12px] text-glass-warm hover:bg-glass-warm/10"
             >
-              💡 Hint {hintsUsed + 1}/{challenge.hints.length} (−{HINT_COST}🪙)
+              {tr('💡 Hint')} {hintsUsed + 1}/{challenge.hints.length} (−{HINT_COST}🪙)
             </button>
           )}
           <button onClick={giveUp} disabled={scoring} className="no-drag ml-auto px-2 py-1.5 text-[12px] text-ink-600 hover:text-white">
-            show solution (no coins)
+            {tr('show solution (no coins)')}
           </button>
         </div>
       ) : (
@@ -164,7 +165,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
               <div className="mb-1 flex items-center gap-2">
                 <ScoreBadge score={score.score} />
                 <span className="text-[13px] font-medium text-white">{score.verdict}</span>
-                {hintsUsed > 0 && <span className="ml-auto text-[10.5px] text-ink-600">{hintsUsed} hint{hintsUsed > 1 ? 's' : ''} used</span>}
+                {hintsUsed > 0 && <span className="ml-auto text-[10.5px] text-ink-600">{hintsUsed} {tr('hint')}{hintsUsed > 1 ? 's' : ''} {tr('used')}</span>}
               </div>
               <div className="text-[12.5px] leading-relaxed">
                 <p className="text-glass-add">✓ {score.good}</p>
@@ -176,7 +177,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
             {showSolution && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden">
                 <div className="rounded-lg bg-glass-add/10 p-2.5">
-                  <span className="text-[11px] uppercase tracking-wide text-ink-600">Reference solution</span>
+                  <span className="text-[11px] uppercase tracking-wide text-ink-600">{tr('Reference solution')}</span>
                   <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-[12.5px] leading-relaxed text-gray-200">
                     {challenge.referenceSolution}
                   </pre>
@@ -185,7 +186,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
             )}
           </AnimatePresence>
           <button onClick={retry} className="no-drag px-1 py-1 text-[12px] text-ink-600 hover:text-white">
-            ↺ try again (coins already banked)
+            {tr('↺ try again (coins already banked)')}
           </button>
         </motion.div>
       )}

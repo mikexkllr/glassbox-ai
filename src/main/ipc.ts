@@ -22,11 +22,13 @@ import type {
   PersistedSession,
   ReviewDecision,
   Settings,
-  SectionPlan
+  SectionPlan,
+  LearnerLevel,
+  TutorRequest
 } from '@shared/types'
 import { listBranches, computeDiff, computeTopicSnapshot, showFile } from './git/diff.js'
 import { getSettings, saveSettings } from './store/settings.js'
-import { loadSession, saveSession } from './store/cache.js'
+import { listCourses, loadSession, saveSession } from './store/cache.js'
 import { makeModel } from './agent/model.js'
 import { listModels } from './agent/catalog.js'
 import {
@@ -39,6 +41,8 @@ import {
   assessFinding,
   generateReview
 } from './agent/agent.js'
+
+import { askTutor, cancelTutor } from './agent/tutor.js'
 
 function emitter(): (e: AgentEvent) => void {
   return (e) => {
@@ -106,8 +110,8 @@ export function registerIpc(): void {
   )
   handle(
     'agent:score',
-    async (_e, diff: DiffSummary, question: string, reference: string, userAnswer: string) =>
-      scoreAnswer(diff, question, reference, userAnswer, emitter())
+    async (_e, diff: DiffSummary, question: string, reference: string, userAnswer: string, level?: LearnerLevel) =>
+      scoreAnswer(diff, question, reference, userAnswer, emitter(), level)
   )
   handle('agent:assess', async (_e, diff: DiffSummary, anchor: CodeAnchor, note: string) =>
     assessFinding(diff, anchor, note, emitter())
@@ -116,6 +120,10 @@ export function registerIpc(): void {
     generateReview(diff, decision, notes, emitter())
   )
 
+  handle('agent:tutor', async (_e, diff: DiffSummary, request: TutorRequest) => askTutor(diff, request, emitter()))
+  handle('agent:tutor:cancel', async (_e, id: string) => cancelTutor(id))
+
+  handle('session:list', async () => listCourses())
   handle('session:load', async (_e, key: string) => loadSession(key))
   handle('session:save', async (_e, session: PersistedSession) => saveSession(session))
 }

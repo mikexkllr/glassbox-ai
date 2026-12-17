@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { WalkthroughSection } from '@shared/types'
@@ -108,7 +109,7 @@ export function buildChallenge(text: string, symbols: string[], allInsights: str
       picked.push(d)
     }
   }
-  for (const g of shuffle(GENERIC_DECOYS)) {
+  for (const g of shuffle(GENERIC_DECOYS.map((d) => tr(d)))) {
     if (picked.length >= 2) break
     if (!seen.has(g.toLowerCase())) {
       seen.add(g.toLowerCase())
@@ -143,8 +144,8 @@ export default function Insights({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-glass-warm">
-        <span>🎰</span> Insight Slots{' '}
-        <span className="normal-case tracking-normal text-ink-600">pull the lever · lock in the jackpot 💎</span>
+        <span>🎰</span> {tr('Insight Slots')}{' '}
+        <span className="normal-case tracking-normal text-ink-600">{tr('pull the lever · lock in the jackpot 💎')}</span>
       </div>
       {insights.map((text, i) => (
         <InsightSlot
@@ -213,7 +214,7 @@ export function InsightSlot({
     const x = e.clientX
     const y = e.clientY
     spinReelsTo(['💡', '✦', '💡'], () => {
-      rewardOnce(revealKey, REVEAL_REWARD, { x, y, reason: 'insight unlocked 💡', sound: 'reveal' })
+      rewardOnce(revealKey, REVEAL_REWARD, { x, y, reason: tr('insight unlocked 💡'), sound: 'reveal' })
       setPhase(challenge ? 'quiz' : 'won')
     })
   }
@@ -224,7 +225,7 @@ export function InsightSlot({
       const x = e.clientX
       const y = e.clientY
       spinReelsTo(['💎', '💎', '💎'], () => {
-        rewardOnce(lockKey, JACKPOT_REWARD, { x, y, reason: 'JACKPOT — you got it 💎', sound: 'jackpot', confetti: true })
+        rewardOnce(lockKey, JACKPOT_REWARD, { x, y, reason: tr('JACKPOT — you got it 💎'), sound: 'jackpot', confetti: true })
         pushFx({ kind: 'jackpot' })
         setPhase('won')
       })
@@ -232,8 +233,8 @@ export function InsightSlot({
       setWrongPick(opt)
       if (sfxOn) play('wrong')
       spinReelsTo(['🐛', '🐛', '🐛'], () => {
-        rewardOnce(`${lockKey}:pity`, PITY_REWARD, { reason: 'so close 🎲', sound: 'tick' })
-        pushFx({ kind: 'toast', text: 'Not quite — here’s the answer 🎯', tone: 'bad' })
+        rewardOnce(`${lockKey}:pity`, PITY_REWARD, { reason: tr('so close 🎲'), sound: 'tick' })
+        pushFx({ kind: 'toast', text: tr('Not quite — here’s the answer 🎯'), tone: 'bad' })
         setPhase('lost')
       })
     }
@@ -250,7 +251,7 @@ export function InsightSlot({
           disabled={spinning}
           className="no-drag block w-full px-3 py-2.5 text-center text-[13px] font-bold text-glass-warm transition-colors hover:bg-glass-warm/5 disabled:opacity-60"
         >
-          {spinning ? '🎰 spinning…' : `🎰 PULL to reveal insight (+${REVEAL_REWARD}🪙)`}
+          {spinning ? tr('🎰 spinning…') : tr('🎰 PULL to reveal insight (+{0}🪙)', REVEAL_REWARD)}
         </motion.button>
       </div>
     )
@@ -284,7 +285,7 @@ export function InsightSlot({
               className="space-y-2 rounded-lg border border-ink-700 bg-ink-950/60 p-3"
             >
               <div className="text-[11px] font-semibold uppercase tracking-wide text-glass-accent2">
-                🔒 Lock in the jackpot — fill the blank
+                {tr('🔒 Lock in the jackpot — fill the blank')}
               </div>
               <p className="text-[13px] leading-relaxed text-gray-300">{challenge.blanked}</p>
               <div className="flex flex-wrap gap-2">
@@ -305,22 +306,22 @@ export function InsightSlot({
                   </motion.button>
                 ))}
               </div>
-              <p className="text-[11px] text-ink-600">match the right symbol → +{JACKPOT_REWARD}🪙 + crit chance 💎</p>
+              <p className="text-[11px] text-ink-600">{tr('match the right symbol → +')}{JACKPOT_REWARD}{tr('🪙 + crit chance 💎')}</p>
             </motion.div>
           )}
         </AnimatePresence>
 
         {won && challenge && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[12px] font-bold text-glass-add">
-            💎 Locked in — you nailed <span className="font-mono">{challenge.answer}</span>. Big brain 🧠
+            {tr('💎 Locked in — you nailed')} <span className="font-mono">{challenge.answer}</span>{tr('. Big brain 🧠')}
           </motion.div>
         )}
         {won && !challenge && (
-          <div className="text-[12px] font-semibold text-glass-add">✓ Insight banked</div>
+          <div className="text-[12px] font-semibold text-glass-add">{tr('✓ Insight banked')}</div>
         )}
         {lost && challenge && (
           <div className="text-[12px] text-gray-300">
-            🎯 The answer was <span className="font-mono font-bold text-glass-warm">{challenge.answer}</span>. Now you know.
+            {tr('🎯 The answer was')} <span className="font-mono font-bold text-glass-warm">{challenge.answer}</span>{tr('. Now you know.')}
           </div>
         )}
       </div>

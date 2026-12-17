@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useGame } from '../game/store'
@@ -45,7 +46,7 @@ export default function LootChest({
     if (sfxOn) play('chest')
     setTimeout(() => {
       const base = 50 + Math.floor(Math.random() * 41) // 50-90, before combo/crit
-      const total = award(base, { x: e.clientX, y: e.clientY, reason: 'CHEST!', sound: 'chest', confetti: true })
+      const total = award(base, { x: e.clientX, y: e.clientY, reason: tr('CHEST!'), sound: 'chest', confetti: true })
       mark(`chest:${sectionId}`)
       pushFx({ kind: 'jackpot' })
       setGot(total)
@@ -82,14 +83,14 @@ export default function LootChest({
       </motion.button>
 
       {got !== null ? (
-        <div className="text-[14px] font-black text-glass-warm">JACKPOT! +{got}🪙</div>
+        <div className="text-[14px] font-black text-glass-warm">{tr('JACKPOT! +')}{got}🪙</div>
       ) : alreadyOpen ? (
-        <div className="text-[13px] text-ink-600">Chest opened ✓</div>
+        <div className="text-[13px] text-ink-600">{tr('Chest opened ✓')}</div>
       ) : unlocked ? (
-        <div className="text-[14px] font-bold text-glass-warm">Mastery chest unlocked — TAP TO OPEN!</div>
+        <div className="text-[14px] font-bold text-glass-warm">{tr('Mastery chest unlocked — TAP TO OPEN!')}</div>
       ) : (
         <>
-          <div className="text-[13px] font-medium text-gray-300">Mastery chest</div>
+          <div className="text-[13px] font-medium text-gray-300">{tr('Mastery chest')}</div>
           <div className="mx-auto mt-2 flex max-w-xs items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-800">
               <div className="h-full rounded-full bg-glass-warm transition-all" style={{ width: `${pct}%` }} />
@@ -99,7 +100,7 @@ export default function LootChest({
             </span>
           </div>
           <div className="mt-1 text-[10.5px] text-ink-600">
-            reveal insights · ace quizzes{hasSelfCheck ? ' · answer the self-check' : ''} to unlock
+            {tr('reveal insights · ace quizzes')}{hasSelfCheck ? tr(' · answer the self-check') : ''} {tr('to unlock')}
           </div>
         </>
       )}

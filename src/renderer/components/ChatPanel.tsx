@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../store'
@@ -38,14 +39,14 @@ export default function ChatPanel() {
         >
           <div className="border-b border-ink-800 px-4 py-3">
             <div className="flex items-center justify-between">
-              <div className="text-[13px] font-medium text-white">Ask anything about this code</div>
+              <div className="text-[13px] font-medium text-white">{tr('Ask anything about this code')}</div>
               <button onClick={() => setOpen(false)} className="no-drag text-ink-600 hover:text-white">
                 ✕
               </button>
             </div>
             {focus && (
               <div className="mt-2 flex items-center gap-1.5 rounded-md border border-glass-accent/25 bg-glass-accent/5 px-2 py-1 text-[11px] text-glass-accent">
-                <span className="flex-none">📍 Asking about</span>
+                <span className="flex-none">{tr('📍 Asking about')}</span>
                 <span className="truncate text-gray-300" title={context ?? undefined}>{focus}</span>
               </div>
             )}
@@ -54,11 +55,11 @@ export default function ChatPanel() {
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
             {history.length === 0 && (
               <div className="mt-6 text-center text-[13px] text-ink-600">
-                Grounded in the real repo. Try:
+                {tr('Grounded in the real repo. Try:')}
                 <div className="mt-2 space-y-1 text-[12px] text-glass-accent">
-                  <div>"What would break if I reverted this?"</div>
-                  <div>"Where is this function actually used?"</div>
-                  <div>"Walk me through the happy path."</div>
+                  <div>{tr('What would break if I reverted this?')}</div>
+                  <div>{tr('Where is this function actually used?')}</div>
+                  <div>{tr('Walk me through the happy path.')}</div>
                 </div>
               </div>
             )}
@@ -76,7 +77,7 @@ export default function ChatPanel() {
                 </div>
               </div>
             ))}
-            {busy && <div className="text-[12px] text-ink-600">Glassbox is looking into the repo…</div>}
+            {busy && <div className="text-[12px] text-ink-600">{tr('Glassbox is looking into the repo…')}</div>}
             <div ref={endRef} />
           </div>
 
@@ -91,7 +92,7 @@ export default function ChatPanel() {
                     submit()
                   }
                 }}
-                placeholder="Ask…"
+                placeholder={tr('Ask…')}
                 className="no-drag h-12 flex-1 resize-none rounded-lg border border-ink-700 bg-ink-950 p-2 text-[13px] outline-none focus:border-glass-accent/50"
               />
               <button
@@ -99,7 +100,7 @@ export default function ChatPanel() {
                 disabled={busy}
                 className="no-drag rounded-lg bg-glass-accent px-3 text-[13px] font-medium text-ink-950 hover:brightness-110 disabled:opacity-50"
               >
-                Send
+                {tr('Send')}
               </button>
             </div>
           </div>

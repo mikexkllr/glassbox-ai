@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { Fragment, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../store'
@@ -27,8 +28,8 @@ export default function DataFlow({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center justify-between border-b border-ink-800 px-5 py-3">
           <div>
-            <h2 className="text-[17px] font-bold text-white">🌊 Data flow</h2>
-            <p className="text-[11px] text-ink-600">watch values move through the change · example values highlighted</p>
+            <h2 className="text-[17px] font-bold text-white">{tr('🌊 Data flow')}</h2>
+            <p className="text-[11px] text-ink-600">{tr('watch values move through the change · example values highlighted')}</p>
           </div>
           <button onClick={onClose} className="no-drag text-ink-600 hover:text-white">
             ✕
@@ -38,7 +39,7 @@ export default function DataFlow({ onClose }: { onClose: () => void }) {
         <div className="space-y-3 overflow-y-auto p-5">
           {values.length === 0 ? (
             <div className="py-10 text-center text-[13px] text-ink-600">
-              No traceable values in the loaded sections yet — open a few more and they'll flow here. 🌊
+              {tr("No traceable values in the loaded sections yet — open a few more and they'll flow here. 🌊")}
             </div>
           ) : (
             values.map((v) => (

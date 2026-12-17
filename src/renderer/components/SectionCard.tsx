@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { SectionPlan, WalkChunk, WalkthroughSection } from '@shared/types'
@@ -44,7 +45,7 @@ export default function SectionCard({ plan, index, presentation }: { plan: Secti
   useEffect(() => {
     if (open && section) {
       markWalked(plan.id)
-      rewardOnce(`section:open:${plan.id}`, 10, { reason: 'locked in 🔒', sound: 'whoosh' })
+      rewardOnce(`section:open:${plan.id}`, 10, { reason: tr('locked in 🔒'), sound: 'whoosh' })
       unlock('first_section')
       // Background prefetch: generate the next section while the user reads this one.
       if (prefetchNext && nextPlan) ensureSection(nextPlan)
@@ -113,7 +114,7 @@ export default function SectionCard({ plan, index, presentation }: { plan: Secti
 
                   {section.traceableValues.length > 0 && (
                     <div className="space-y-2">
-                      <div className="text-[11px] uppercase tracking-wide text-ink-600">Trace a value</div>
+                      <div className="text-[11px] uppercase tracking-wide text-ink-600">{tr('Trace a value')}</div>
                       {section.traceableValues.map((v) => (
                         <ValueTrace
                           key={v.id}
@@ -127,7 +128,7 @@ export default function SectionCard({ plan, index, presentation }: { plan: Secti
                           onStep={(i) => {
                             setStepIndex(i)
                             if (i === v.steps.length - 1) {
-                              rewardOnce(`trace:${plan.id}:${v.id}`, 15, { reason: 'traced it!', sound: 'coin', confetti: true })
+                              rewardOnce(`trace:${plan.id}:${v.id}`, 15, { reason: tr('traced it!'), sound: 'coin', confetti: true })
                             }
                           }}
                         />
@@ -137,7 +138,7 @@ export default function SectionCard({ plan, index, presentation }: { plan: Secti
 
                   {section.quiz?.length > 0 && (
                     <div className="space-y-2">
-                      <div className="text-[11px] uppercase tracking-wide text-ink-600">Test yourself</div>
+                      <div className="text-[11px] uppercase tracking-wide text-ink-600">{tr('Test yourself')}</div>
                       {section.quiz.map((q, qi) => (
                         <Quiz key={q.id} q={q} sectionId={plan.id} index={qi} />
                       ))}
@@ -211,7 +212,7 @@ function ChunkCard({
   const toggleStory = (e: React.MouseEvent) => {
     const next = !storyOpen
     setStoryOpen(next)
-    if (next) rewardOnce(`story:${chunk.file}:${chunk.id}`, 4, { x: e.clientX, y: e.clientY, reason: 'dug in', sound: 'reveal' })
+    if (next) rewardOnce(`story:${chunk.file}:${chunk.id}`, 4, { x: e.clientX, y: e.clientY, reason: tr('dug in'), sound: 'reveal' })
   }
 
   return (
@@ -224,7 +225,7 @@ function ChunkCard({
       className="scroll-mt-4 overflow-hidden rounded-lg border border-ink-700 bg-ink-900"
     >
       <div className="flex items-center gap-2 border-b border-ink-700 bg-ink-850 px-3 py-2">
-        <span className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider ${meta.cls}`}>{meta.label}</span>
+        <span className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider ${meta.cls}`}>{tr(meta.label)}</span>
         <span className="text-[13px] font-medium text-gray-200">{chunk.title}</span>
         <span className="truncate font-mono text-[10.5px] text-ink-600">
           {chunk.file}:{chunk.startLine}-{chunk.endLine}
@@ -238,13 +239,13 @@ function ChunkCard({
           onClick={() => setLessonOpen(true)}
           className="no-drag ml-auto rounded bg-glass-accent2/15 px-2 py-0.5 text-[11px] font-medium text-glass-accent2 hover:bg-glass-accent2/25"
         >
-          ▶ Learn
+          {tr('▶ Learn')}
         </button>
         <button
           onClick={toggleStory}
           className="no-drag rounded bg-ink-800 px-2 py-0.5 text-[11px] text-glass-accent hover:bg-ink-700"
         >
-          {storyOpen ? 'hide story' : 'story ▸ +4🪙'}
+          {storyOpen ? tr('hide story') : tr('story ▸ +4🪙')}
         </button>
       </div>
 
@@ -267,12 +268,12 @@ function ChunkCard({
             className="overflow-hidden border-b border-ink-700 bg-ink-850/40"
           >
             <div className="space-y-2 p-3 text-[13px] leading-relaxed">
-              <StoryLine label="What it does" text={chunk.story.what} />
-              <StoryLine label="How it fits" text={chunk.story.fits} />
-              <StoryLine label="What calls it" text={chunk.story.calledBy} />
+              <StoryLine label={tr('What it does')} text={chunk.story.what} />
+              <StoryLine label={tr('How it fits')} text={chunk.story.fits} />
+              <StoryLine label={tr('What calls it')} text={chunk.story.calledBy} />
               {chunk.story.gotcha && (
                 <div className="mt-1 rounded-md border border-glass-warm/30 bg-glass-warm/5 p-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-glass-warm">⚠ Gotcha: </span>
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-glass-warm">{tr('⚠ Gotcha:')} </span>
                   <span className="text-gray-200">{chunk.story.gotcha}</span>
                 </div>
               )}

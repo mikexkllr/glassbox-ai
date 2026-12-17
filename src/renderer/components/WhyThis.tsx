@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../store'
@@ -22,7 +23,7 @@ export default function WhyThis({ context }: { context: string }) {
       setAnswer(res.answer)
       setTrail(res.trail)
     } catch (e) {
-      setAnswer(`Sorry — ${(e as Error).message}`)
+      setAnswer(tr('Sorry — {0}', (e as Error).message))
     }
     setBusy(false)
   }
@@ -33,7 +34,7 @@ export default function WhyThis({ context }: { context: string }) {
         onClick={() => setOpen((o) => !o)}
         className="no-drag text-[11.5px] text-glass-accent hover:underline"
       >
-        wait, why this?
+        {tr('wait, why this?')}
       </button>
       <AnimatePresence>
         {open && (
@@ -49,7 +50,7 @@ export default function WhyThis({ context }: { context: string }) {
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && ask()}
-                  placeholder="Ask anything about this part…"
+                  placeholder={tr('Ask anything about this part…')}
                   className="no-drag flex-1 rounded border border-ink-700 bg-ink-900 px-2 py-1 text-[13px] outline-none focus:border-glass-accent/50"
                 />
                 <button
@@ -57,7 +58,7 @@ export default function WhyThis({ context }: { context: string }) {
                   disabled={busy}
                   className="no-drag rounded bg-glass-accent/20 px-3 py-1 text-[12px] text-glass-accent hover:bg-glass-accent/30 disabled:opacity-50"
                 >
-                  {busy ? '…' : 'Ask'}
+                  {busy ? '…' : tr('Ask')}
                 </button>
               </div>
               {answer && (

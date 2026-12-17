@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { SelfCheck as SelfCheckType, ScoreResult } from '@shared/types'
@@ -33,13 +34,13 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
     try {
       res = await window.glassbox.scoreAnswer(diff, check.prompt, check.answer, guess)
       // Base for engaging + bonus scaled by how good the answer was.
-      const base = rewardOnce(`selfcheck:${sectionId}`, 10, { reason: 'good interaction' })
+      const base = rewardOnce(`selfcheck:${sectionId}`, 10, { reason: tr('good interaction') })
       const bonus = Math.round(res.score / 4) // up to +25
       if (bonus > 0) award(bonus, { x: e.clientX, y: e.clientY, reason: `${res.score}/100`, sound: 'coin', confetti: res.score >= 90 })
       if (res.score >= 90) unlock('big_brain')
       void base
     } catch {
-      res = { score: 50, verdict: 'Nice try!', good: 'You engaged with it.', missing: 'Could not reach the model.' }
+      res = { score: 50, verdict: tr('Nice try!'), good: tr('You engaged with it.'), missing: tr('Could not reach the model.') }
     }
     setScore(res)
     setSelfCheckResult(sectionId, { guess, score: res })
@@ -50,8 +51,8 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
   return (
     <div className="rounded-lg border border-glass-warm/30 bg-glass-warm/5 p-3">
       <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-glass-warm">
-        <span>💡</span> Guess first — earn up to <span className="font-bold">+35🪙</span>
-        <span className="text-[10px] font-normal text-ink-600">(active recall, never graded harshly)</span>
+        <span>💡</span> {tr('Guess first — earn up to')} <span className="font-bold">+35🪙</span>
+        <span className="text-[10px] font-normal text-ink-600">{tr('(active recall, never graded harshly)')}</span>
       </div>
       <p className="mb-2 text-[13px] text-gray-200">{check.prompt}</p>
 
@@ -60,7 +61,7 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
           <textarea
             value={guess}
             onChange={(e) => setGuess(e.target.value)}
-            placeholder="Type your best guess — the AI will reward real understanding…"
+            placeholder={tr('Type your best guess — the AI will reward real understanding…')}
             className="no-drag mb-2 h-16 w-full resize-none rounded border border-ink-700 bg-ink-900 p-2 text-[13px] outline-none focus:border-glass-warm/50"
           />
           <div className="flex gap-2">
@@ -69,10 +70,10 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
               disabled={scoring || !guess.trim()}
               className="no-drag rounded bg-glass-warm/20 px-3 py-1 text-[12px] font-medium text-glass-warm hover:bg-glass-warm/30 disabled:opacity-50"
             >
-              {scoring ? 'Scoring…' : 'Submit answer 🎯'}
+              {scoring ? tr('Scoring…') : tr('Submit answer 🎯')}
             </button>
             <button onClick={() => setPhase('revealed')} className="no-drag px-3 py-1 text-[12px] text-ink-600 hover:text-white">
-              Just show me
+              {tr('Just show me')}
             </button>
           </div>
         </>
@@ -91,7 +92,7 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
             </div>
           )}
           <div className="rounded-lg bg-glass-add/10 p-2.5 text-[13px] leading-relaxed text-gray-200">
-            <span className="text-[11px] uppercase tracking-wide text-ink-600">The answer: </span>
+            <span className="text-[11px] uppercase tracking-wide text-ink-600">{tr('The answer:')} </span>
             {check.answer}
           </div>
         </motion.div>

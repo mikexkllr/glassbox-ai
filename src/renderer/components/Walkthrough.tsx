@@ -20,14 +20,16 @@ import PRWrapped from './PRWrapped'
 import DataFlow from './DataFlow'
 import GoldenBug from './GoldenBug'
 import { cn } from '../lib/files'
+import { useSay } from '../lib/i18n'
 
 const VIEW_LABEL = {
-  guided: { label: '🎓 Learn', title: 'Lessons: predict, check, repeat — one idea per screen' },
-  presentation: { label: '▭ Slides', title: 'One section at a time' },
-  scroll: { label: '☰ Read', title: 'Everything on one page, for reference' }
+  guided: { label: ['🎓 Learn', '🎓 Lernen'], title: ['Lessons: predict, check, repeat — one idea per screen', 'Lektionen: raten, prüfen, wiederholen — eine Idee pro Bildschirm'] },
+  presentation: { label: ['▭ Slides', '▭ Folien'], title: ['One section at a time', 'Ein Abschnitt nach dem anderen'] },
+  scroll: { label: ['☰ Read', '☰ Lesen'], title: ['Everything on one page, for reference', 'Alles auf einer Seite, zum Nachschlagen'] }
 } as const
 
 export default function Walkthrough() {
+  const say = useSay()
   const overview = useStore((s) => s.overview)
   const diff = useStore((s) => s.diff)
   const walked = useStore((s) => s.walked)
@@ -67,7 +69,7 @@ export default function Walkthrough() {
 
   useEffect(() => {
     if (allDone) {
-      rewardOnce('full_clear', 100, { reason: 'FULL CLEAR!', sound: 'jackpot', confetti: true })
+      rewardOnce('full_clear', 100, { reason: say('FULL CLEAR!', 'ALLES GESCHAFFT!'), sound: 'jackpot', confetti: true })
       unlock('full_clear')
     }
   }, [allDone])
@@ -83,7 +85,7 @@ export default function Walkthrough() {
       >
         {isMac && <div className="w-16" />} {/* space for macOS traffic lights */}
         <button onClick={back} className="no-drag text-[13px] text-ink-600 hover:text-white">
-          ← repos
+          ← {say('repos', 'Repos')}
         </button>
         <div className="h-5 w-px bg-ink-800" />
         <div className="text-[13px] font-semibold text-white">Glassbox</div>
@@ -98,13 +100,13 @@ export default function Walkthrough() {
               <button
                 key={m}
                 onClick={() => setViewMode(m)}
-                title={VIEW_LABEL[m].title}
+                title={say(VIEW_LABEL[m].title[0], VIEW_LABEL[m].title[1])}
                 className={cn(
                   'rounded-full px-2.5 py-1 text-[12px] transition-colors',
                   viewMode === m ? 'bg-glass-accent2 font-semibold text-ink-950' : 'text-gray-300 hover:text-white'
                 )}
               >
-                {VIEW_LABEL[m].label}
+                {say(VIEW_LABEL[m].label[0], VIEW_LABEL[m].label[1])}
               </button>
             ))}
           </div>
@@ -118,7 +120,7 @@ export default function Walkthrough() {
               chatOpen ? 'border-glass-accent bg-glass-accent/15 text-glass-accent' : 'border-ink-700 text-gray-300 hover:border-ink-600'
             )}
           >
-            💬 Ask
+            💬 {say('Ask', 'Fragen')}
           </button>
           <MoreMenu
             topicMode={topicMode}
@@ -240,6 +242,7 @@ function MoreMenu({
   onReset: () => void
   onSettings: () => void
 }) {
+  const say = useSay()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
   const sfxOn = useGame((s) => s.sfxOn)
@@ -275,7 +278,7 @@ function MoreMenu({
     <div ref={ref} className="no-drag relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        title="More"
+        title={say('More', 'Mehr')}
         className={cn(
           'rounded-lg border px-2.5 py-1.5 text-[13px] leading-none',
           open ? 'border-glass-accent2/60 text-white' : 'border-ink-700 text-gray-300 hover:border-ink-600'
@@ -285,19 +288,19 @@ function MoreMenu({
       </button>
       {open && (
         <div className="absolute right-0 top-[calc(100%+6px)] z-[120] w-60 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl">
-          <div className="px-3 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-wider text-ink-600">Practice</div>
-          {item('🐛', 'Bug Hunt', onHunt)}
-          {item('⚔️', 'Boss Fight', onBoss)}
-          {!topicMode && item('🗺️', 'Blast radius', onMap)}
-          {item('🌊', 'Data flow', onFlow)}
+          <div className="px-3 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-wider text-ink-600">{say('Practice', 'Üben')}</div>
+          {item('🐛', say('Bug Hunt', 'Bug-Jagd'), onHunt)}
+          {item('⚔️', say('Boss Fight', 'Bossfight'), onBoss)}
+          {!topicMode && item('🗺️', say('Blast radius', 'Auswirkungen'), onMap)}
+          {item('🌊', say('Data flow', 'Datenfluss'), onFlow)}
           {item('🕹️', 'Arcade', onArcade)}
-          {!topicMode && item('🏁', 'Mint your verdict', onCashout)}
+          {!topicMode && item('🏁', say('Mint your verdict', 'Urteil fällen'), onCashout)}
           <div className="my-1 h-px bg-ink-800" />
-          {item(sfxOn ? '🔊' : '🔇', sfxOn ? 'Sound on' : 'Sound off', toggleSfx)}
-          {item('⚙', 'Settings', onSettings)}
+          {item(sfxOn ? '🔊' : '🔇', sfxOn ? say('Sound on', 'Ton an') : say('Sound off', 'Ton aus'), toggleSfx)}
+          {item('⚙', say('Settings', 'Einstellungen'), onSettings)}
           <div className="my-1 h-px bg-ink-800" />
-          {item('🔄', 'Regenerate walkthrough', onRegenerate)}
-          {item('🧹', 'Reset everything', onReset, true)}
+          {item('🔄', say('Regenerate walkthrough', 'Lektionen neu erstellen'), onRegenerate)}
+          {item('🧹', say('Reset everything', 'Alles zurücksetzen'), onReset, true)}
         </div>
       )}
     </div>
@@ -305,16 +308,17 @@ function MoreMenu({
 }
 
 function CashoutCta({ allDone, done, total, onClick }: { allDone: boolean; done: number; total: number; onClick: () => void }) {
+  const say = useSay()
   return (
     <div className="py-6 text-center">
       <button
         onClick={onClick}
         className="no-drag inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-glass-warm to-glass-accent2 px-6 py-3 text-[15px] font-black text-ink-950 transition-transform hover:scale-[1.02]"
       >
-        🎰 {allDone ? 'You cracked it — cash out your verdict' : `Cash out your verdict (${done}/${total} sections explored)`}
+        🎰 {allDone ? say('You cracked it — cash out your verdict', 'Geschafft — hol dir dein Urteil') : say(`Cash out your verdict (${done}/${total} sections explored)`, `Urteil einlösen (${done}/${total} Abschnitte erkundet)`)}
       </button>
       <p className="mt-2 text-[12px] text-ink-600">
-        Spend the coins you earned to mint your Approve / Request-changes review.
+        {say('Spend the coins you earned to mint your Approve / Request-changes review.', 'Tausch deine Münzen gegen dein Review: annehmen oder Änderungen verlangen.')}
       </p>
     </div>
   )
@@ -329,19 +333,20 @@ function ConfirmDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const say = useSay()
   const isReset = kind === 'reset'
   return (
     <div data-overlay className="fixed inset-0 z-[170] flex items-center justify-center bg-black/70 p-6" onClick={onCancel}>
       <div className="w-[420px] max-w-full rounded-2xl border border-ink-700 bg-ink-900 p-5" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-[16px] font-bold text-white">{isReset ? '🧹 Reset everything?' : '🔄 Regenerate walkthrough?'}</h2>
+        <h2 className="text-[16px] font-bold text-white">{isReset ? say('🧹 Reset everything?', '🧹 Alles zurücksetzen?') : say('🔄 Regenerate walkthrough?', '🔄 Lektionen neu erstellen?')}</h2>
         <p className="mt-2 text-[13px] leading-relaxed text-gray-300">
           {isReset
-            ? 'This wipes your game progress — coins, XP, level, streak, achievements, cosmetics, reviews — AND the cached walkthrough, then sends you back to the start. This cannot be undone.'
-            : 'This discards the current AI overview and sections and re-runs the agent on these branches. Your coins, XP and achievements stay — but the new sections start unplayed, so this walkthrough’s quizzes, vaults and chests reset.'}
+            ? say('This wipes your game progress — coins, XP, level, streak, achievements, cosmetics, reviews — AND the cached walkthrough, then sends you back to the start. This cannot be undone.', 'Löscht deinen Spielfortschritt — Münzen, XP, Level, Serie, Erfolge, Kosmetik, Wiederholungen — UND die gespeicherten Lektionen und bringt dich zurück zum Start. Das lässt sich nicht rückgängig machen.')
+            : say('This discards the current AI overview and sections and re-runs the agent on these branches. Your coins, XP and achievements stay — but the new sections start unplayed, so this walkthrough’s quizzes, vaults and chests reset.', 'Verwirft die aktuellen Lektionen und lässt den Agenten diese Branches neu lesen. Münzen, XP und Erfolge bleiben — aber die neuen Lektionen starten ungespielt.')}
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button onClick={onCancel} className="no-drag rounded-lg border border-ink-700 px-4 py-2 text-[13px] text-gray-300 hover:border-ink-600">
-            Cancel
+            {say('Cancel', 'Abbrechen')}
           </button>
           <button
             onClick={onConfirm}
@@ -350,7 +355,7 @@ function ConfirmDialog({
               isReset ? 'bg-glass-del text-white hover:brightness-110' : 'bg-glass-accent text-ink-950 hover:brightness-110'
             )}
           >
-            {isReset ? 'Reset everything' : 'Regenerate'}
+            {isReset ? say('Reset everything', 'Alles zurücksetzen') : say('Regenerate', 'Neu erstellen')}
           </button>
         </div>
       </div>

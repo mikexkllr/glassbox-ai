@@ -1,4 +1,4 @@
-import { createHighlighter, type Highlighter, type ThemedToken } from 'shiki'
+import { createHighlighter, type BundledLanguage, type BundledTheme, type GrammarState, type Highlighter, type ThemedToken } from 'shiki'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 
 const DEFAULT_THEME = 'vitesse-dark'
@@ -15,19 +15,48 @@ const LANGS = [
 
 let hp: Promise<Highlighter> | null = null
 
-async function get(): Promise<Highlighter> {
+/** The highlighter, with this language and theme ready. Grammars are slow to compile, so each one
+ * loads the first time some code needs it rather than all of them up front. */
+async function get(lang: string, theme: string): Promise<Highlighter> {
   // Use the pure-JS regex engine so we don't load WASM (blocked by the renderer CSP).
-  if (!hp) hp = createHighlighter({ themes: THEMES, langs: LANGS, engine: createJavaScriptRegexEngine() })
-  return hp
+  if (!hp) hp = createHighlighter({ themes: [], langs: [], engine: createJavaScriptRegexEngine() })
+  const hl = await hp
+  await Promise.all([lang === 'text' ? null : hl.loadLanguage(lang as BundledLanguage), hl.loadTheme(theme as BundledTheme)])
+  return hl
 }
 
 export type Line = ThemedToken[]
 
+/** Lines coloured before the window gets a turn to paint and take clicks. */
+const CHUNK = 40
+const breathe = () => new Promise<void>((r) => setTimeout(r))
+
+// One block at a time: a page full of code would otherwise freeze the window until all of it is done.
+let queue: Promise<unknown> = Promise.resolve()
+
 /** Tokenize code into per-line themed tokens. Falls back to plain text / default theme. */
-export async function tokenize(code: string, lang: string, theme = DEFAULT_THEME): Promise<Line[]> {
-  const hl = await get()
-  const language = hl.getLoadedLanguages().includes(lang) ? lang : 'text'
-  const useTheme = hl.getLoadedThemes().includes(theme) ? theme : DEFAULT_THEME
-  const { tokens } = hl.codeToTokens(code, { lang: language as any, theme: useTheme })
-  return tokens
+export function tokenize(code: string, lang: string, theme = DEFAULT_THEME): Promise<Line[]> {
+  const job = queue.then(() => colour(code, lang, theme))
+  queue = job.catch(() => {})
+  return job
+}
+
+async function colour(code: string, lang: string, theme: string): Promise<Line[]> {
+  const language = LANGS.includes(lang) ? lang : 'text'
+  const useTheme = THEMES.includes(theme) ? theme : DEFAULT_THEME
+  const hl = await get(language, useTheme)
+  const rows = code.split('\n')
+  const out: Line[] = []
+  let grammarState: GrammarState | undefined
+  let offset = 0
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    await breathe()
+    const part = rows.slice(i, i + CHUNK).join('\n')
+    const res = hl.codeToTokens(part, { lang: language as BundledLanguage, theme: useTheme, grammarState })
+    for (const line of res.tokens) out.push(line.map((t) => ({ ...t, offset: t.offset + offset })))
+    // Carry on mid-comment or mid-string where the last chunk stopped.
+    grammarState = res.grammarState
+    offset += part.length + 1
+  }
+  return out
 }

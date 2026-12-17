@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useGame, ACHIEVEMENTS, rankTitle, todayStr } from '../game/store'
@@ -26,7 +27,7 @@ export default function Arcade({ onClose, initialTab = 'games' }: { onClose: () 
       >
         <div className="flex items-center justify-between border-b border-ink-800 px-5 py-3">
           <h2 className="flex items-center gap-2 text-[17px] font-bold text-white">
-            🕹️ Arcade
+            {tr('🕹️ Arcade')}
             <span className="rounded bg-glass-accent2/20 px-1.5 py-0.5 text-[9.5px] font-black tracking-wide text-glass-accent2">
               3D
             </span>
@@ -44,7 +45,7 @@ export default function Arcade({ onClose, initialTab = 'games' }: { onClose: () 
                 tab === t ? 'bg-glass-accent/20 text-glass-accent' : 'text-gray-400 hover:text-white'
               )}
             >
-              {t === 'daily' ? '🔥 Daily' : t === 'quests' ? '🎯 Quests' : t === 'games' ? '🎮 Games' : t === 'review' ? '🔁 Review' : t === 'shop' ? '🛍️ Shop' : t === 'slots' ? '🎰 Slots' : t === 'skills' ? '🌳 Skills' : '📊 Stats'}
+              {t === 'daily' ? tr('🔥 Daily') : t === 'quests' ? tr('🎯 Quests') : t === 'games' ? tr('🎮 Games') : t === 'review' ? tr('🔁 Review') : t === 'shop' ? tr('🛍️ Shop') : t === 'slots' ? tr('🎰 Slots') : t === 'skills' ? tr('🌳 Skills') : tr('📊 Stats')}
             </button>
           ))}
         </div>
@@ -76,8 +77,8 @@ function Daily() {
   return (
     <div className="text-center">
       <Coin3D size={110} spin={claimed ? 0.4 : 1} />
-      <div className="text-[28px] font-black text-glass-warm">🔥 {streak}-day streak</div>
-      <div className="mb-4 text-[12px] text-ink-600">best: {bestStreak} days · come back daily to keep it alive</div>
+      <div className="text-[28px] font-black text-glass-warm">🔥 {streak}{tr('-day streak')}</div>
+      <div className="mb-4 text-[12px] text-ink-600">{tr('best:')} {bestStreak} {tr('days · come back daily to keep it alive')}</div>
 
       <div className="mx-auto flex max-w-xs items-center justify-center gap-1">
         {Array.from({ length: 7 }).map((_, i) => (
@@ -96,9 +97,9 @@ function Daily() {
         }}
         className="no-drag mt-5 rounded-xl bg-gradient-to-r from-glass-warm to-glass-accent2 px-6 py-3 text-[15px] font-black text-ink-950 transition-transform hover:scale-[1.02] disabled:opacity-50"
       >
-        {claimed ? 'Daily bonus claimed ✓' : `Claim daily bonus +${amount}🪙`}
+        {claimed ? tr('Daily bonus claimed ✓') : tr('Claim daily bonus +{0}🪙', amount)}
       </button>
-      {!claimed && <p className="mt-2 text-[11px] text-ink-600">grows +15🪙 for every day in your streak</p>}
+      {!claimed && <p className="mt-2 text-[11px] text-ink-600">{tr('grows +15🪙 for every day in your streak')}</p>}
     </div>
   )
 }
@@ -140,7 +141,7 @@ function Quests() {
             <div className="text-[24px]">{q.emoji}</div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-gray-100">{q.label}</span>
+                <span className="text-[13px] font-medium text-gray-100">{tr(q.label)}</span>
                 <span className="text-[11px] text-ink-600">
                   {prog}/{q.goal} · +{q.reward}🪙
                 </span>
@@ -157,7 +158,7 @@ function Quests() {
                 claimed ? 'text-ink-600' : done ? 'bg-glass-accent2 text-ink-950 hover:brightness-110' : 'bg-ink-800 text-ink-600'
               )}
             >
-              {claimed ? '✓' : done ? 'Claim' : 'Locked'}
+              {claimed ? '✓' : done ? tr('Claim') : tr('Locked')}
             </button>
           </div>
         )
@@ -173,17 +174,17 @@ function Stats() {
   const level = Math.floor(g.xp / 400) + 1
   const times = Object.entries(g.bestTimes).sort((a, b) => a[0].localeCompare(b[0]))
   const rows: [string, string | number][] = [
-    ['Level', `${level} · ${rankTitle(level)}`],
-    ['Lifetime coins', g.lifetimeCoins],
-    ['Best combo', `${g.bestCombo}×`],
-    ['Best streak', `${g.bestStreak} days`],
-    ['Sections explored', g.countPrefix('section:open:')],
-    ['Insights revealed', g.countPrefix('insight:')],
-    ['Quizzes aced', g.countPrefix('quizsolved:')],
-    ['Chests opened', g.countPrefix('chest:')],
-    ['Slot spins', g.spins],
-    ['Golden bugs caught', g.bugsCaught],
-    ['Cosmetics owned', g.owned.length]
+    [tr('Level'), `${level} · ${rankTitle(level)}`],
+    [tr('Lifetime coins'), g.lifetimeCoins],
+    [tr('Best combo'), `${g.bestCombo}×`],
+    [tr('Best streak'), tr('{0} days', g.bestStreak)],
+    [tr('Sections explored'), g.countPrefix('section:open:')],
+    [tr('Insights revealed'), g.countPrefix('insight:')],
+    [tr('Quizzes aced'), g.countPrefix('quizsolved:')],
+    [tr('Chests opened'), g.countPrefix('chest:')],
+    [tr('Slot spins'), g.spins],
+    [tr('Golden bugs caught'), g.bugsCaught],
+    [tr('Cosmetics owned'), g.owned.length]
   ]
   return (
     <div>
@@ -197,11 +198,11 @@ function Stats() {
       </div>
       {times.length > 0 && (
         <div className="mt-4">
-          <div className="mb-2 text-[11px] uppercase tracking-wide text-ink-600">Speedrun bests 🏁</div>
+          <div className="mb-2 text-[11px] uppercase tracking-wide text-ink-600">{tr('Speedrun bests 🏁')}</div>
           <div className="grid grid-cols-2 gap-2">
             {times.map(([k, ms]) => (
               <div key={k} className="flex items-center justify-between rounded-lg border border-ink-700 bg-ink-850/50 px-3 py-2">
-                <span className="text-[12px] text-gray-300">{SPEEDRUN_LABELS[k] ?? k}</span>
+                <span className="text-[12px] text-gray-300">{tr(SPEEDRUN_LABELS[k] ?? k)}</span>
                 <span className="font-mono text-[13px] font-bold text-glass-accent2">{(ms / 1000).toFixed(1)}s</span>
               </div>
             ))}
@@ -209,21 +210,21 @@ function Stats() {
         </div>
       )}
       <div className="mt-4">
-        <div className="mb-2 text-[11px] uppercase tracking-wide text-ink-600">Achievements</div>
+        <div className="mb-2 text-[11px] uppercase tracking-wide text-ink-600">{tr('Achievements')}</div>
         <div className="flex flex-wrap gap-2">
           {Object.values(ACHIEVEMENTS).map((a) => {
             const got = g.achievements.includes(a.id)
             return (
               <div
                 key={a.id}
-                title={a.label}
+                title={tr(a.label)}
                 className={cn(
                   'flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px]',
                   got ? 'border-glass-warm/40 bg-glass-warm/10 text-glass-warm' : 'border-ink-700 text-ink-600 grayscale'
                 )}
               >
                 <span>{a.emoji}</span>
-                <span>{got ? a.label : '???'}</span>
+                <span>{got ? tr(a.label) : '???'}</span>
               </div>
             )
           })}

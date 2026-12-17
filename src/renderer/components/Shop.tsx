@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useGame } from '../game/store'
@@ -22,8 +23,7 @@ export default function Shop() {
   return (
     <div className="space-y-5">
       <p className="text-[12px] text-ink-600">
-        Spend your coins on cosmetics — they change the real app, equip instantly, and stick around. Defaults
-        are free. 🛍️
+        {tr('Spend your coins on cosmetics — they change the real app, equip instantly, and stick around. Defaults are free. 🛍️')}
       </p>
       <PowerupsRow />
       {SLOT_ORDER.map((slot) => (
@@ -43,8 +43,8 @@ function PowerupsRow() {
   return (
     <div>
       <div className="mb-2 flex items-baseline gap-2">
-        <span className="text-[14px] font-bold text-white">⚡ Power-ups</span>
-        <span className="text-[11px] text-ink-600">Timed boosts that change the rules — stack to extend</span>
+        <span className="text-[14px] font-bold text-white">{tr('⚡ Power-ups')}</span>
+        <span className="text-[11px] text-ink-600">{tr('Timed boosts that change the rules — stack to extend')}</span>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {POWERUPS.map((p) => (
@@ -75,12 +75,12 @@ function PowerupItem({ p }: { p: Powerup }) {
         {p.emoji}
       </div>
       <div className="min-w-0">
-        <div className="truncate text-[12.5px] font-semibold text-white">{p.name}</div>
-        <div className="text-[10.5px] leading-snug text-ink-600">{p.blurb}</div>
+        <div className="truncate text-[12.5px] font-semibold text-white">{tr(p.name)}</div>
+        <div className="text-[10.5px] leading-snug text-ink-600">{tr(p.blurb)}</div>
       </div>
       {active && (
         <div className="text-center font-mono text-[11px] font-bold tabular-nums text-glass-accent2">
-          {Math.floor(left / 60_000)}:{String(Math.floor((left % 60_000) / 1000)).padStart(2, '0')} left
+          {Math.floor(left / 60_000)}:{String(Math.floor((left % 60_000) / 1000)).padStart(2, '0')} {tr('left')}
         </div>
       )}
       <button
@@ -92,7 +92,7 @@ function PowerupItem({ p }: { p: Powerup }) {
             : 'cursor-not-allowed bg-ink-800 text-ink-600'
         )}
       >
-        {active ? `Extend · ${p.price}` : afford ? `Activate · ${p.price}` : `${p.price}`} 🪙
+        {active ? tr('Extend · {0}', p.price) : afford ? tr('Activate · {0}', p.price) : `${p.price}`} 🪙
       </button>
     </motion.div>
   )
@@ -105,9 +105,9 @@ function ShopRow({ slot }: { slot: CosmeticSlot }) {
     <div>
       <div className="mb-2 flex items-baseline gap-2">
         <span className="text-[14px] font-bold text-white">
-          {meta.emoji} {meta.label}
+          {meta.emoji} {tr(meta.label)}
         </span>
-        <span className="text-[11px] text-ink-600">{meta.hint}</span>
+        <span className="text-[11px] text-ink-600">{tr(meta.hint)}</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {items.map((c) => (
@@ -141,21 +141,21 @@ function ShopItem({ c }: { c: Cosmetic }) {
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate text-[12.5px] font-semibold text-white">{c.name}</div>
-          <div className="truncate text-[10.5px] text-ink-600">{c.blurb}</div>
+          <div className="truncate text-[12.5px] font-semibold text-white">{tr(c.name)}</div>
+          <div className="truncate text-[10.5px] text-ink-600">{tr(c.blurb)}</div>
         </div>
       </div>
 
       {isEquipped ? (
         <span className="rounded-lg bg-glass-accent2/15 py-1.5 text-center text-[11.5px] font-bold text-glass-accent2">
-          ✓ Equipped
+          {tr('✓ Equipped')}
         </span>
       ) : owned ? (
         <button
           onClick={() => equip(c.slot, c.id)}
           className="no-drag rounded-lg border border-ink-600 py-1.5 text-[11.5px] font-semibold text-gray-200 hover:border-glass-accent hover:text-white"
         >
-          Equip
+          {tr('Equip')}
         </button>
       ) : (
         <button
@@ -167,7 +167,7 @@ function ShopItem({ c }: { c: Cosmetic }) {
               : 'cursor-not-allowed bg-ink-800 text-ink-600'
           )}
         >
-          {afford ? `Buy · ${c.price}` : `${c.price}`} 🪙
+          {afford ? tr('Buy · {0}', c.price) : `${c.price}`} 🪙
         </button>
       )}
     </motion.div>
@@ -246,7 +246,7 @@ function TrailPreview({ id }: { id: string }) {
   return (
     <div className="flex h-[56px] items-center justify-center gap-1 rounded-md border border-ink-700 bg-ink-950">
       {id === 'none' ? (
-        <span className="text-[11px] text-ink-600">— none —</span>
+        <span className="text-[11px] text-ink-600">{tr('— none —')}</span>
       ) : style?.kind === 'emoji' ? (
         [0, 1, 2, 3].map((i) => (
           <span key={i} className="text-[18px]" style={{ opacity: 0.3 + i * 0.22 }}>
@@ -282,10 +282,10 @@ function SoundPreview({ id, equippedSound }: { id: string; equippedSound: string
   return (
     <button
       onClick={sample}
-      title={sfxOn ? 'Hear it' : 'Sounds are muted'}
+      title={sfxOn ? tr('Hear it') : tr('Sounds are muted')}
       className="no-drag flex h-[56px] items-center justify-center gap-2 rounded-md border border-ink-700 bg-ink-950 text-[13px] text-gray-200 hover:border-glass-accent2/60 hover:text-white"
     >
-      <span className="text-[18px]">{sfxOn ? '▶' : '🔇'}</span> sample
+      <span className="text-[18px]">{sfxOn ? '▶' : '🔇'}</span> {tr('sample')}
     </button>
   )
 }

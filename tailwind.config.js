@@ -20,6 +20,9 @@ export default {
           del: '#f85149'
         }
       },
+      // As a border ink-600 is right; as text on this background it's 1.7:1 and
+      // unreadable. Same class name, a legible value (≥ 5:1 on every ink surface).
+      textColor: { ink: { 600: '#8b95ab' } },
       fontFamily: {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']

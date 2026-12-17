@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { QuizQuestion } from '@shared/types'
@@ -72,7 +73,7 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
     setLives(nl)
     setTimeout(() => {
       if (nh <= 0) {
-        const got = rewardOnce('boss:victory', 120, { reason: 'BOSS SLAIN ⚔️', sound: 'jackpot', confetti: true })
+        const got = rewardOnce('boss:victory', 120, { reason: tr('BOSS SLAIN ⚔️'), sound: 'jackpot', confetti: true })
         payout.current = got
         pushFx({ kind: 'jackpot' })
         unlock('boss_slain')
@@ -107,7 +108,7 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
     return (
       <Shell onClose={onClose}>
         <div className="py-10 text-center text-[13px] text-ink-600">
-          The Bug is still asleep. Open a few sections (and their quizzes) first, then come back to fight. ⚔️
+          {tr('The Bug is still asleep. Open a few sections (and their quizzes) first, then come back to fight. ⚔️')}
         </div>
       </Shell>
     )
@@ -123,16 +124,15 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
           >
             👾
           </motion.div>
-          <h3 className="mt-2 text-[22px] font-black text-white">The Bug awaits</h3>
+          <h3 className="mt-2 text-[22px] font-black text-white">{tr('The Bug awaits')}</h3>
           <p className="mx-auto mt-1 max-w-sm text-[12.5px] text-ink-600">
-            Rapid-fire questions from everything you've read. Right answers wound it; wrong answers — or the
-            timer — cost a life. You have {MAX_LIVES} lives and {PER_Q_MS / 1000}s per question.
+            {tr("Rapid-fire questions from everything you've read. Right answers wound it; wrong answers — or the timer — cost a life. You have")} {MAX_LIVES} {tr('lives and')} {PER_Q_MS / 1000}{tr('s per question.')}
           </p>
           <button
             onClick={() => setPhase('fight')}
             className="no-drag mt-5 rounded-xl bg-gradient-to-r from-glass-del to-glass-warm px-7 py-3 text-[15px] font-black text-ink-950 transition-transform hover:scale-[1.03]"
           >
-            ⚔️ Enter the fight
+            {tr('⚔️ Enter the fight')}
           </button>
         </div>
       )}
@@ -146,7 +146,7 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
             </motion.div>
             <div className="flex-1">
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wide">
-                <span className="text-glass-del">The Bug</span>
+                <span className="text-glass-del">{tr('The Bug')}</span>
                 <span className="text-ink-600">
                   {Math.max(0, hp)}/{hpMax} HP
                 </span>
@@ -225,19 +225,19 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
           <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} className="text-[72px]">
             ⚔️
           </motion.div>
-          <h3 className="mt-1 text-[24px] font-black text-glass-warm">BOSS SLAIN!</h3>
+          <h3 className="mt-1 text-[24px] font-black text-glass-warm">{tr('BOSS SLAIN!')}</h3>
           <p className="mt-1 text-[13px] text-gray-300">
-            You proved you actually read it. +{payout.current}🪙 bounty.
+            {tr('You proved you actually read it. +')}{payout.current}{tr('🪙 bounty.')}
           </p>
           <div className="mt-5 flex justify-center gap-2">
             <button
               onClick={onCashout}
               className="no-drag rounded-xl bg-gradient-to-r from-glass-warm to-glass-accent2 px-6 py-2.5 text-[14px] font-black text-ink-950 hover:scale-[1.02]"
             >
-              🎰 Cash out your verdict
+              {tr('🎰 Cash out your verdict')}
             </button>
             <button onClick={onClose} className="no-drag rounded-xl border border-ink-700 px-5 py-2.5 text-[13px] hover:border-ink-600">
-              Close
+              {tr('Close')}
             </button>
           </div>
         </div>
@@ -246,8 +246,8 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
       {phase === 'lose' && (
         <div className="py-6 text-center">
           <div className="text-[72px]">💀</div>
-          <h3 className="mt-1 text-[22px] font-black text-glass-del">The bug survived…</h3>
-          <p className="mt-1 text-[13px] text-ink-600">Go re-read the tricky sections and try again.</p>
+          <h3 className="mt-1 text-[22px] font-black text-glass-del">{tr('The bug survived…')}</h3>
+          <p className="mt-1 text-[13px] text-ink-600">{tr('Go re-read the tricky sections and try again.')}</p>
           <div className="mt-5 flex justify-center gap-2">
             <button
               onClick={() => {
@@ -259,10 +259,10 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
               }}
               className="no-drag rounded-xl bg-glass-accent px-6 py-2.5 text-[14px] font-bold text-ink-950 hover:brightness-110"
             >
-              ⚔️ Rematch
+              {tr('⚔️ Rematch')}
             </button>
             <button onClick={onClose} className="no-drag rounded-xl border border-ink-700 px-5 py-2.5 text-[13px] hover:border-ink-600">
-              Retreat
+              {tr('Retreat')}
             </button>
           </div>
         </div>
@@ -281,7 +281,7 @@ function Shell({ onClose, children }: { onClose: () => void; children: React.Rea
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-ink-800 px-5 py-3">
-          <h2 className="flex items-center gap-2 text-[16px] font-bold text-white">⚔️ Boss Fight</h2>
+          <h2 className="flex items-center gap-2 text-[16px] font-bold text-white">{tr('⚔️ Boss Fight')}</h2>
           <button onClick={onClose} className="no-drag text-ink-600 hover:text-white">
             ✕
           </button>

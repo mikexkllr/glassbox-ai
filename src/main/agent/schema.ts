@@ -69,6 +69,62 @@ const chunkCheck = z
     path: ['correctIndex']
   })
 
+const readStep = z.object({
+  startLine: z.number().int().min(1).describe('1-based first line of this stop (same numbering as the block).'),
+  endLine: z.number().int().min(1).describe('1-based last line of this stop. 1-4 lines per stop.'),
+  plain: z
+    .string()
+    .describe('These lines read out loud in everyday language: what happens here and to what. 1-2 short sentences a non-programmer can follow.'),
+  syntax: z
+    .string()
+    .optional()
+    .describe(
+      'For someone who has NEVER programmed: the one piece of notation on these lines that would stop them, explained in a sentence ("`=>` makes a small function: inputs on the left, result on the right"). Omit when the lines use no notation that an earlier stop has not explained.'
+    )
+})
+
+const whatIf = z.object({
+  file: z.string().describe('Repo-relative file of the block to play with.'),
+  startLine: z.number().int().min(1),
+  endLine: z.number().int().min(1),
+  question: z.string().describe('What the reader is varying, in plain words: "What happens for different passwords?"'),
+  cases: z
+    .array(
+      z.object({
+        input: z.string().describe('One concrete input under ~40 characters, as everyday as the code allows: `password = ""`, `no login pass`.'),
+        lines: z
+          .array(z.number().int().min(1))
+          .describe('EVERY line number inside startLine..endLine that actually executes for this input, in order.'),
+        result: z.string().describe('What comes out or happens, under ~10 words.'),
+        why: z.string().describe('One or two plain sentences: which line decided it.')
+      })
+    )
+    .describe('2-4 inputs that take DIFFERENT paths through the code.')
+})
+
+const conceptDiagram = z.object({
+  caption: z.string().describe('One plain sentence: what this picture shows.'),
+  nodes: z
+    .array(
+      z.object({
+        id: z.string().describe('Short id, referenced by steps.'),
+        label: z.string().describe('1-3 everyday words. Not a file name.'),
+        icon: z.string().describe('ONE emoji.'),
+        plain: z.string().describe('What this part is for, in one everyday sentence.')
+      })
+    )
+    .describe('3-5 parts, in the order they first take part.'),
+  steps: z
+    .array(
+      z.object({
+        from: z.string().describe('A node id.'),
+        to: z.string().describe('A different node id.'),
+        label: z.string().describe('What travels and why, in plain words, under ~12 words.')
+      })
+    )
+    .describe('2-6 hops in the real order they happen.')
+})
+
 const walkChunk = z
   .object({
     id: z.string().describe('Short stable id, e.g. "chunk-1".'),
@@ -90,6 +146,12 @@ const walkChunk = z
       .optional()
       .describe(
         'A simplified 3-8 line illustration of this block idea, taught BEFORE the real code so the reader meets the idea without the noise. Strongly recommended for any block with real logic; omit for trivial blocks (a renamed constant, a config line).'
+      ),
+    read: z
+      .array(readStep)
+      .optional()
+      .describe(
+        'The block read line by line: 2-6 stops, top to bottom, together covering the lines that matter. This is how the reader learns to READ code. Provide it for every block with real logic.'
       )
   })
   // A reversed or single-point range (e.g. both lines the same off-by-one guess)
@@ -190,6 +252,12 @@ export const sectionSchema = z.object({
   primer: primer.describe(
     'The groundwork the reader gets BEFORE seeing any code in this section: the idea in everyday words, an optional everyday comparison, and the 2-4 terms they need. This is the first screen of the lesson, so write it for someone who has never seen this codebase.'
   ),
+  diagram: conceptDiagram
+    .optional()
+    .describe('The idea of this section as a picture the reader steps through before the code. Omit only if nothing moves between parts.'),
+  whatIf: whatIf
+    .optional()
+    .describe('An interactive block: the reader switches between inputs and watches which lines run. Use the block with the most interesting branch. Omit if no code here branches on its input.'),
   files: z.array(z.string()).describe('Repo-relative files this section covers.'),
   chunks: z.array(walkChunk).describe('The notable code chunks in this section, each with its story.'),
   // The following are best-effort enrichments. Prose-only changes (docs, config)
@@ -252,7 +320,7 @@ export type ReviewPayload = z.infer<typeof reviewSchema>
 
 const sectionPlan = z.object({
   id: z.string().describe('Short stable id, e.g. "sec-auth".'),
-  title: z.string(),
+  title: z.string().describe('Short title WITHOUT a number — the app numbers the lessons.'),
   teaser: z.string().describe('One line teasing what this section covers.'),
   files: z.array(z.string()).describe('Repo-relative files belonging to this section.')
 })
@@ -303,6 +371,9 @@ export const overviewSchema = z.object({
   primer: primer.describe(
     'The groundwork for the WHOLE change, in everyday words: what it is about (no file names or identifiers), an optional everyday comparison, and the 2-4 terms the reader needs before any lesson. This is the very first thing they read.'
   ),
+  diagram: conceptDiagram
+    .optional()
+    .describe('The whole system as a picture: the 3-5 main parts and what travels between them in one typical run.'),
   archChallenge: archChallenge
     .optional()
     .describe('The guess-first architecture warm-up the reader plays before any section. Omit only if you truly could not form a big-picture model.'),

@@ -1,10 +1,10 @@
+import { useSay } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import {
   LESSON_LANGUAGES,
   PROVIDERS,
   PROVIDER_GROUPS,
   providerBaseUrl,
-  resolveLanguage,
   type LessonLanguage,
   type Provider,
   type ProviderWire,
@@ -18,14 +18,22 @@ const EDITABLE_ENDPOINT: ProviderWire[] = ['openai', 'responses', 'anthropic', '
 
 /** The protocols a multi-protocol gateway can be pinned to. */
 const WIRE_CHOICES: { id: WireChoice; label: string }[] = [
-  { id: 'auto', label: 'Auto (ask the catalog)' },
+  { id: 'auto', label: 'Auto' },
   { id: 'openai', label: 'OpenAI /chat/completions' },
   { id: 'responses', label: 'OpenAI /responses' },
   { id: 'anthropic', label: 'Anthropic /messages' },
   { id: 'google', label: 'Gemini generateContent' }
 ]
 
+const GROUP_DE: Record<(typeof PROVIDER_GROUPS)[number]['id'], string> = {
+  lab: 'Modellanbieter',
+  gateway: 'Gateways — ein Schlüssel, viele Modelle',
+  local: 'Lokale und eigene Endpunkte',
+  cloud: 'Enterprise-Clouds'
+}
+
 export default function SettingsModal() {
+  const say = useSay()
   const stored = useStore((s) => s.settings)
   const save = useStore((s) => s.saveSettings)
   const close = () => useStore.getState().openSettings(false)
@@ -68,7 +76,7 @@ export default function SettingsModal() {
     setLoadingModels(true)
     const res = await window.glassbox.listModels(draft)
     setLoaded(res.models)
-    setTest(res.ok ? null : { ok: false, message: res.message ?? 'Could not list models' })
+    setTest(res.ok ? null : { ok: false, message: res.message ?? say('Could not list models', 'Modelle konnten nicht geladen werden') })
     setLoadingModels(false)
   }
 
@@ -87,19 +95,19 @@ export default function SettingsModal() {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[17px] font-semibold text-white">Settings</h2>
+          <h2 className="text-[17px] font-semibold text-white">{say('Settings', 'Einstellungen')}</h2>
           <button onClick={requestClose} className="no-drag text-ink-600 hover:text-white">
             ✕
           </button>
         </div>
 
         <div className="mb-4">
-          <label className="mb-1 block text-[12px] font-medium text-gray-300">Provider</label>
+          <label className="mb-1 block text-[12px] font-medium text-gray-300">{say('Provider', 'Anbieter')}</label>
           {PROVIDER_GROUPS.map((group) => {
             const members = (Object.keys(PROVIDERS) as Provider[]).filter((p) => PROVIDERS[p].group === group.id)
             return (
               <div key={group.id} className="mb-2.5">
-                <div className="mb-1 text-[10.5px] uppercase tracking-wide text-ink-600">{group.label}</div>
+                <div className="mb-1 text-[10.5px] uppercase tracking-wide text-ink-600">{say(group.label, GROUP_DE[group.id])}</div>
                 <div className="grid grid-cols-3 gap-2">
                   {members.map((p) => (
                     <button
@@ -122,10 +130,10 @@ export default function SettingsModal() {
         </div>
 
         <Field
-          label={spec.wire === 'azure' ? 'Deployment name' : 'Model'}
+          label={spec.wire === 'azure' ? say('Deployment name', 'Deployment-Name') : say('Model', 'Modell')}
           hint={
             loaded.length > 24
-              ? `${loaded.length} models loaded — start typing to filter.`
+              ? say(`${loaded.length} models loaded — start typing to filter.`, `${loaded.length} Modelle geladen — tippe, um zu filtern.`)
               : undefined
           }
         >
@@ -134,7 +142,7 @@ export default function SettingsModal() {
               list="model-list"
               value={draft.model}
               onChange={(e) => set({ model: e.target.value })}
-              placeholder={spec.models[0] ?? 'model id…'}
+              placeholder={spec.models[0] ?? say('model id…', 'Modell-ID…')}
               className="input"
             />
             <button
@@ -142,7 +150,7 @@ export default function SettingsModal() {
               disabled={loadingModels}
               className="no-drag whitespace-nowrap rounded-lg border border-ink-700 px-3 text-[12px] hover:border-ink-600 disabled:opacity-50"
             >
-              {loadingModels ? '…' : 'Load models'}
+              {loadingModels ? '…' : say('Load models', 'Modelle laden')}
             </button>
           </div>
           <datalist id="model-list">
@@ -170,10 +178,10 @@ export default function SettingsModal() {
 
         {needsKey && (
           <Field
-            label={`${spec.label} API key`}
+            label={say(`${spec.label} API key`, `${spec.label} API-Schlüssel`)}
             hint={[
-              spec.keyUrl ? `Get one at ${spec.keyUrl}.` : '',
-              spec.envKeys?.length ? `Or set ${spec.envKeys.join(' / ')} in your environment.` : ''
+              spec.keyUrl ? say(`Get one at ${spec.keyUrl}.`, `Gibt es unter ${spec.keyUrl}.`) : '',
+              spec.envKeys?.length ? say(`Or set ${spec.envKeys.join(' / ')} in your environment.`, `Oder setz ${spec.envKeys.join(' / ')} in deiner Umgebung.`) : ''
             ]
               .filter(Boolean)
               .join(' ')}
@@ -182,7 +190,7 @@ export default function SettingsModal() {
               type="password"
               value={draft.apiKeys?.[draft.provider] ?? ''}
               onChange={(e) => setKey(e.target.value)}
-              placeholder="paste your key…"
+              placeholder={say('paste your key…', 'Schlüssel einfügen…')}
               className="input"
             />
           </Field>
@@ -192,14 +200,14 @@ export default function SettingsModal() {
           <Field
             label={
               spec.multiWire
-                ? 'Inference root'
+                ? say('Inference root', 'Inferenz-Basis')
                 : spec.wire === 'bedrock-proxy'
-                  ? 'Converse endpoint URL'
-                  : 'Base URL'
+                  ? say('Converse endpoint URL', 'Converse-Endpunkt-URL')
+                  : say('Base URL', 'Basis-URL')
             }
             hint={
               spec.multiWire
-                ? 'One subscription, several protocols — /openai/v1, /anthropic/v1 and /google/v1beta are appended per model.'
+                ? say('One subscription, several protocols — /openai/v1, /anthropic/v1 and /google/v1beta are appended per model.', 'Ein Abo, mehrere Protokolle — /openai/v1, /anthropic/v1 und /google/v1beta werden je Modell angehängt.')
                 : undefined
             }
           >
@@ -213,7 +221,7 @@ export default function SettingsModal() {
         )}
 
         {spec.multiWire && (
-          <Field label="Protocol" hint="Auto reads the gateway's catalog. Pin it only if a model is routed wrong.">
+          <Field label={say('Protocol', 'Protokoll')} hint={say("Auto reads the gateway's catalog. Pin it only if a model is routed wrong.", 'Auto liest den Katalog des Gateways. Nur festlegen, wenn ein Modell falsch geroutet wird.')}>
             <select
               value={draft.wires?.[draft.provider] ?? 'auto'}
               onChange={(e) => setWire(e.target.value as WireChoice)}
@@ -230,7 +238,7 @@ export default function SettingsModal() {
 
         {draft.provider === 'ollama' && (
           <div className="mb-4 rounded-xl border border-ink-700 bg-ink-850/40 p-3">
-            <div className="mb-2 text-[12px] font-semibold text-glass-accent">Ollama controls</div>
+            <div className="mb-2 text-[12px] font-semibold text-glass-accent">{say('Ollama controls', 'Ollama-Regler')}</div>
             <div className="grid grid-cols-2 gap-3">
               <NumField label="Context window (num_ctx)" value={draft.ollamaNumCtx ?? 8192} step={512} min={512} onChange={(v) => set({ ollamaNumCtx: v })} />
               <NumField label="Max tokens (num_predict, -1=∞)" value={draft.ollamaNumPredict ?? -1} step={128} min={-1} onChange={(v) => set({ ollamaNumPredict: v })} />
@@ -239,7 +247,7 @@ export default function SettingsModal() {
               <NumField label="top_p" value={draft.ollamaTopP ?? 0.9} step={0.05} min={0} max={1} onChange={(v) => set({ ollamaTopP: v })} />
               <NumField label="top_k" value={draft.ollamaTopK ?? 40} step={1} min={0} onChange={(v) => set({ ollamaTopK: v })} />
             </div>
-            <Field label="Keep alive" hint='How long to keep the model loaded, e.g. "5m", "1h", "-1" for forever.'>
+            <Field label={say('Keep alive', 'Geladen halten')} hint={say('How long to keep the model loaded, e.g. "5m", "1h", "-1" for forever.', 'Wie lange das Modell geladen bleibt, z. B. "5m", "1h", "-1" für immer.')}>
               <input value={draft.ollamaKeepAlive ?? ''} onChange={(e) => set({ ollamaKeepAlive: e.target.value })} className="input" />
             </Field>
           </div>
@@ -247,8 +255,8 @@ export default function SettingsModal() {
 
         {(draft.provider === 'bedrock' || draft.provider === 'bedrock-proxy') && (
           <Field
-            label="AWS region"
-            hint={draft.provider === 'bedrock-proxy' ? 'Used by the SDK to build requests; any valid region works behind a proxy.' : undefined}
+            label={say('AWS region', 'AWS-Region')}
+            hint={draft.provider === 'bedrock-proxy' ? say('Used by the SDK to build requests; any valid region works behind a proxy.', 'Braucht das SDK für Anfragen; hinter einem Proxy geht jede gültige Region.') : undefined}
           >
             <input value={draft.bedrockRegion ?? ''} onChange={(e) => set({ bedrockRegion: e.target.value })} placeholder="us-east-1" className="input" />
           </Field>
@@ -256,7 +264,7 @@ export default function SettingsModal() {
 
         {draft.provider === 'bedrock' && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Access key id" hint="Optional — uses default chain if blank.">
+            <Field label="Access key id" hint={say('Optional — uses default chain if blank.', 'Optional — leer heißt: Standard-Anmeldekette.')}>
               <input value={draft.awsAccessKeyId ?? ''} onChange={(e) => set({ awsAccessKeyId: e.target.value })} className="input" />
             </Field>
             <Field label="Secret access key">
@@ -272,10 +280,10 @@ export default function SettingsModal() {
 
         {draft.provider === 'vertex' && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="GCP project">
+            <Field label={say('GCP project', 'GCP-Projekt')}>
               <input value={draft.vertexProject ?? ''} onChange={(e) => set({ vertexProject: e.target.value })} className="input" />
             </Field>
-            <Field label="Location">
+            <Field label={say('Location', 'Standort')}>
               <input value={draft.vertexLocation ?? ''} onChange={(e) => set({ vertexLocation: e.target.value })} className="input" />
             </Field>
           </div>
@@ -283,21 +291,21 @@ export default function SettingsModal() {
 
         {draft.provider === 'azure' && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Resource endpoint" hint="https://<resource>.openai.azure.com">
+            <Field label={say('Resource endpoint', 'Ressourcen-Endpunkt')} hint="https://<resource>.openai.azure.com">
               <input value={draft.azureEndpoint ?? ''} onChange={(e) => set({ azureEndpoint: e.target.value })} placeholder="https://…" className="input" />
             </Field>
-            <Field label="API version">
+            <Field label={say('API version', 'API-Version')}>
               <input value={draft.azureApiVersion ?? ''} onChange={(e) => set({ azureApiVersion: e.target.value })} placeholder="2024-10-21" className="input" />
             </Field>
           </div>
         )}
 
         <Field
-          label="Lesson language"
+          label={say('Lesson language', 'Sprache')}
           hint={
             draft.language === 'auto' || !draft.language
-              ? `Following your system — lessons come out in ${resolveLanguage('auto', navigator.language) === 'de' ? 'Deutsch' : 'English'}. Applies to new lessons; already-generated ones keep their language until you regenerate.`
-              : 'Applies to new lessons; already-generated ones keep their language until you regenerate.'
+              ? say('Following your system. Already-generated lessons keep their language until you regenerate.', 'Folgt deinem System. Bereits erstellte Lektionen behalten ihre Sprache, bis du sie neu erstellst.')
+              : say('Already-generated lessons keep their language until you regenerate.', 'Bereits erstellte Lektionen behalten ihre Sprache, bis du sie neu erstellst.')
           }
         >
           <select
@@ -313,7 +321,7 @@ export default function SettingsModal() {
           </select>
         </Field>
 
-        <Field label={`Investigation budget: ${draft.maxFilesPerSection} files / section`} hint="How deep Glassbox digs per section.">
+        <Field label={say(`Investigation budget: ${draft.maxFilesPerSection} files / section`, `Recherche-Budget: ${draft.maxFilesPerSection} Dateien / Abschnitt`)} hint={say('How deep Glassbox digs per section.', 'Wie tief Glassbox pro Abschnitt gräbt.')}>
           <input
             type="range"
             min={3}
@@ -332,12 +340,14 @@ export default function SettingsModal() {
             className="no-drag mt-0.5 h-4 w-4"
           />
           <span>
-            <span className="text-[13px] font-medium text-gray-200">Prefetch next section in the background</span>
+            <span className="text-[13px] font-medium text-gray-200">{say('Prefetch next section in the background', 'Nächsten Abschnitt im Hintergrund vorbereiten')}</span>
             <span className="mt-0.5 block text-[11px] text-ink-600">
-              Generates the next section while you explore the current one — no waiting between chapters. Ideal for a local
-              model or a flat-rate subscription.
+              {say(
+                'Generates the next section while you explore the current one — no waiting between chapters. Ideal for a local model or a flat-rate subscription.',
+                'Erstellt den nächsten Abschnitt, während du im aktuellen bist — kein Warten dazwischen. Ideal für ein lokales Modell oder ein Abo.'
+              )}
               {spec.group !== 'local' && spec.group !== 'gateway' && (
-                <span className="text-glass-warm"> ⚠ On per-token providers this spends more upfront.</span>
+                <span className="text-glass-warm"> ⚠ {say('On per-token providers this spends more upfront.', 'Bei Abrechnung pro Token kostet das vorab mehr.')}</span>
               )}
             </span>
           </span>
@@ -351,9 +361,12 @@ export default function SettingsModal() {
             className="no-drag mt-0.5 h-4 w-4"
           />
           <span>
-            <span className="text-[13px] font-medium text-gray-200">Anonymous crash reporting</span>
+            <span className="text-[13px] font-medium text-gray-200">{say('Anonymous crash reporting', 'Anonyme Absturzberichte')}</span>
             <span className="mt-0.5 block text-[11px] text-ink-600">
-              Send error reports to Sentry so we can find and fix bugs. No code content or API keys are ever included.
+              {say(
+                'Send error reports to Sentry so we can find and fix bugs. No code content or API keys are ever included.',
+                'Schickt Fehlerberichte an Sentry, damit wir Fehler finden und beheben können. Nie mit Code oder API-Schlüsseln.'
+              )}
             </span>
           </span>
         </label>
@@ -366,7 +379,7 @@ export default function SettingsModal() {
 
         <div className="mt-2 flex items-center gap-2">
           <button onClick={runTest} disabled={testing} className="no-drag rounded-lg border border-ink-700 px-4 py-2 text-[13px] hover:border-ink-600 disabled:opacity-50">
-            {testing ? 'Testing…' : 'Test connection'}
+            {testing ? say('Testing…', 'Teste…') : say('Test connection', 'Verbindung testen')}
           </button>
           <span className="truncate text-[11px] text-ink-600">{providerBaseUrl(draft) || spec.label}</span>
           <button
@@ -376,7 +389,7 @@ export default function SettingsModal() {
             }}
             className="no-drag ml-auto rounded-lg bg-glass-accent px-5 py-2 text-[13px] font-medium text-ink-950 hover:brightness-110"
           >
-            Save
+            {say('Save', 'Speichern')}
           </button>
         </div>
       </div>
@@ -392,9 +405,9 @@ export default function SettingsModal() {
           className="w-[340px] rounded-2xl border border-ink-700 bg-ink-900 p-5 text-center"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="text-[15px] font-semibold text-white">Save your changes?</div>
+          <div className="text-[15px] font-semibold text-white">{say('Save your changes?', 'Änderungen speichern?')}</div>
           <p className="mt-1 text-[12.5px] text-ink-600">
-            You edited the settings (including any credentials) but haven't saved yet.
+            {say("You edited the settings (including any credentials) but haven't saved yet.", 'Du hast Einstellungen (auch Zugangsdaten) geändert, aber noch nicht gespeichert.')}
           </p>
           <div className="mt-4 flex gap-2">
             <button
@@ -404,7 +417,7 @@ export default function SettingsModal() {
               }}
               className="no-drag flex-1 rounded-lg border border-ink-700 px-4 py-2 text-[13px] text-gray-300 hover:border-ink-600"
             >
-              Discard
+              {say('Discard', 'Verwerfen')}
             </button>
             <button
               onClick={async () => {
@@ -414,14 +427,14 @@ export default function SettingsModal() {
               }}
               className="no-drag flex-1 rounded-lg bg-glass-accent px-4 py-2 text-[13px] font-medium text-ink-950 hover:brightness-110"
             >
-              Save
+              {say('Save', 'Speichern')}
             </button>
           </div>
           <button
             onClick={() => setConfirmClose(false)}
             className="no-drag mt-3 text-[11.5px] text-ink-600 hover:text-white"
           >
-            keep editing
+            {say('keep editing', 'weiter bearbeiten')}
           </button>
         </div>
       </div>

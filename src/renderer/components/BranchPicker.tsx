@@ -1,3 +1,4 @@
+import { useSay, type Say } from '../lib/i18n'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { BranchInfo } from '@shared/types'
@@ -41,16 +42,16 @@ function rank(branches: BranchInfo[], query: string): BranchInfo[] {
     .map((x) => x.b)
 }
 
-export function ago(ms: number | null): string {
-  if (!ms) return 'never'
+export function ago(ms: number | null, say: Say): string {
+  if (!ms) return say('never', 'nie')
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000))
-  if (s < 45) return 'just now'
+  if (s < 45) return say('just now', 'gerade eben')
   const m = Math.round(s / 60)
-  if (m < 60) return `${m}m ago`
+  if (m < 60) return say(`${m}m ago`, `vor ${m} Min.`)
   const h = Math.round(m / 60)
-  if (h < 24) return `${h}h ago`
+  if (h < 24) return say(`${h}h ago`, `vor ${h} Std.`)
   const d = Math.round(h / 24)
-  return d < 30 ? `${d}d ago` : `${Math.round(d / 30)}mo ago`
+  return d < 30 ? say(`${d}d ago`, `vor ${d} T.`) : say(`${Math.round(d / 30)}mo ago`, `vor ${Math.round(d / 30)} Mon.`)
 }
 
 /* ── panel geometry ──────────────────────────────────────────── */
@@ -106,6 +107,7 @@ interface Props {
 }
 
 export default function BranchPicker({ value, onChange, label, placeholder }: Props) {
+  const say = useSay()
   const branches = useStore((s) => s.branches)
   const fetching = useStore((s) => s.fetchingBranches)
   const fetchedAt = useStore((s) => s.fetchedAt)
@@ -255,7 +257,7 @@ export default function BranchPicker({ value, onChange, label, placeholder }: Pr
           </>
         ) : (
           <span className="flex-1 truncate text-[13px] text-ink-600">
-            {placeholder ?? 'pick a branch…'}
+            {placeholder ?? say('pick a branch…', 'Branch wählen…')}
           </span>
         )}
         <span className={cn('text-[10px] text-ink-600 transition-transform', open && 'rotate-180')}>▼</span>
@@ -284,7 +286,7 @@ export default function BranchPicker({ value, onChange, label, placeholder }: Pr
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={onKeyDown}
-                  placeholder="search branches…"
+                  placeholder={say('search branches…', 'Branches suchen…')}
                   className="no-drag min-w-0 flex-1 bg-transparent text-[13px] text-gray-100 placeholder:text-ink-600 focus:outline-none"
                 />
                 <span className="tabular-nums text-[10.5px] text-ink-600">{results.length}</span>
@@ -293,12 +295,12 @@ export default function BranchPicker({ value, onChange, label, placeholder }: Pr
               <div ref={listRef} role="listbox" className="min-h-0 flex-1 overflow-y-auto py-1">
                 {flat.length === 0 && (
                   <p className="px-3 py-4 text-center text-[12px] text-ink-600">
-                    nothing matches “{query}”
-                    {!fetchedAt && <> — try fetching origin below</>}
+                    {say(`nothing matches “${query}”`, `nichts passt zu „${query}“`)}
+                    {!fetchedAt && say(' — try fetching origin below', ' — lade unten origin neu')}
                   </p>
                 )}
 
-                {locals.length > 0 && <GroupLabel>💻 local ({locals.length})</GroupLabel>}
+                {locals.length > 0 && <GroupLabel>💻 {say('local', 'lokal')} ({locals.length})</GroupLabel>}
                 {locals.map((b) => (
                   <Row
                     key={b.name}
@@ -324,7 +326,7 @@ export default function BranchPicker({ value, onChange, label, placeholder }: Pr
 
                 {hidden > 0 && (
                   <p className="px-3 pb-1 pt-2 text-[10.5px] text-ink-600">
-                    +{hidden} more — keep typing to narrow
+                    {say(`+${hidden} more — keep typing to narrow`, `+${hidden} weitere — tipp weiter zum Eingrenzen`)}
                   </p>
                 )}
               </div>
@@ -332,13 +334,13 @@ export default function BranchPicker({ value, onChange, label, placeholder }: Pr
               <div className="flex flex-none items-center justify-between gap-2 border-t border-ink-800 bg-ink-900/60 px-2.5 py-1.5">
                 <span className="min-w-0 truncate text-[10.5px] text-ink-600">
                   {fetching ? (
-                    <span className="text-glass-accent2">fetching origin…</span>
+                    <span className="text-glass-accent2">{say('fetching origin…', 'lade origin…')}</span>
                   ) : fetchError ? (
                     <span className="text-glass-warm" title={fetchError}>
-                      ⚠ fetch failed — showing local refs
+                      ⚠ {say('fetch failed — showing local refs', 'Laden fehlgeschlagen — zeige lokalen Stand')}
                     </span>
                   ) : (
-                    <>synced {ago(fetchedAt)}</>
+                    <>{say('synced', 'Stand:')} {ago(fetchedAt, say)}</>
                   )}
                 </span>
                 <button
@@ -352,7 +354,7 @@ export default function BranchPicker({ value, onChange, label, placeholder }: Pr
                       : 'border-ink-700 text-gray-300 hover:border-glass-accent/50 hover:text-white'
                   )}
                 >
-                  <span className={cn('inline-block', fetching && 'gb-spin-fast')}>⟳</span> fetch
+                  <span className={cn('inline-block', fetching && 'gb-spin-fast')}>⟳</span> {say('fetch', 'laden')}
                 </button>
               </div>
             </div>
@@ -385,6 +387,7 @@ function Row({
   onHover: () => void
   onPick: () => void
 }): React.ReactElement {
+  const say = useSay()
   return (
     <button
       type="button"
@@ -406,15 +409,15 @@ function Row({
           </span>
           {branch.current && (
             <span className="flex-none rounded-full bg-glass-accent2/20 px-1.5 text-[9.5px] font-bold uppercase text-glass-accent2">
-              checked out
+              {say('checked out', 'aktiv')}
             </span>
           )}
           {branch.kind === 'remote' && branch.hasLocal && (
-            <span className="flex-none text-[9.5px] text-ink-600">also local</span>
+            <span className="flex-none text-[9.5px] text-ink-600">{say('also local', 'auch lokal')}</span>
           )}
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-ink-600">
-          <span className="flex-none">{ago(branch.committedAt)}</span>
+          <span className="flex-none">{ago(branch.committedAt, say)}</span>
           {branch.subject && <span className="truncate">· {branch.subject}</span>}
         </span>
       </span>
@@ -444,6 +447,7 @@ function Divergence({ branch }: { branch: BranchInfo }): React.ReactElement | nu
  * the question people have before they go looking for a branch.
  */
 export function BranchFetchButton(): React.ReactElement {
+  const say = useSay()
   const fetching = useStore((s) => s.fetchingBranches)
   const fetchedAt = useStore((s) => s.fetchedAt)
   const fetchError = useStore((s) => s.fetchError)
@@ -455,7 +459,7 @@ export function BranchFetchButton(): React.ReactElement {
       type="button"
       onClick={() => void refreshBranches(true)}
       disabled={fetching}
-      title={fetchError ?? 'Run git fetch --all --prune and reload the branch list'}
+      title={fetchError ?? say('Run git fetch --all --prune and reload the branch list', 'git fetch --all --prune ausführen und die Liste neu laden')}
       className={cn(
         'no-drag flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] transition-colors',
         fetching
@@ -466,7 +470,11 @@ export function BranchFetchButton(): React.ReactElement {
       )}
     >
       <span className={cn('inline-block', fetching && 'gb-spin-fast')}>⟳</span>
-      {fetching ? 'fetching origin…' : fetchError ? 'fetch failed — retry' : `${count} branches · ${ago(fetchedAt)}`}
+      {fetching
+        ? say('fetching origin…', 'lade origin…')
+        : fetchError
+          ? say('fetch failed — retry', 'fehlgeschlagen — nochmal')
+          : `${count} ${count === 1 ? 'branch' : say('branches', 'Branches')} · ${ago(fetchedAt, say)}`}
     </button>
   )
 }
@@ -480,6 +488,7 @@ export function BranchFetchButton(): React.ReactElement {
  * doesn't apply (diverged or unpushed work stays on the local commit).
  */
 export function BranchSync({ names }: { names: string[] }): React.ReactElement | null {
+  const say = useSay()
   const branches = useStore((s) => s.branches)
   const fetchedAt = useStore((s) => s.fetchedAt)
   const fetching = useStore((s) => s.fetchingBranches)
@@ -490,9 +499,11 @@ export function BranchSync({ names }: { names: string[] }): React.ReactElement |
     .filter((b): b is BranchInfo => !!b && b.kind === 'local' && (!!b.ahead || !!b.behind))
 
   if (picked.length === 0) {
-    if (fetching) return <Note tone="dim">checking origin for newer commits…</Note>
+    // A repo without a remote has nothing to be in sync with.
+    if (!branches.some((b) => b.kind === 'remote')) return null
+    if (fetching) return <Note tone="dim">{say('checking origin for newer commits…', 'suche neuere Commits auf origin…')}</Note>
     if (!fetchedAt) return null
-    return <Note tone="dim">✓ in sync with origin</Note>
+    return <Note tone="dim">✓ {say('in sync with origin', 'auf dem Stand von origin')}</Note>
   }
 
   return (
@@ -500,23 +511,22 @@ export function BranchSync({ names }: { names: string[] }): React.ReactElement |
       {picked.map((b) => (
         <Note key={b.name} tone={b.ahead > 0 && b.behind > 0 ? 'warm' : b.behind > 0 ? 'accent' : 'dim'}>
           {b.behind > 0 && b.ahead === 0 && (
-            <>
-              <b className="text-gray-200">{b.upstream}</b> is {b.behind} commit
-              {b.behind === 1 ? '' : 's'} ahead of your local <b className="text-gray-200">{b.short}</b> — we'll
-              walk origin's version
-            </>
+            say(
+              `${b.upstream} is ${b.behind} commit${b.behind === 1 ? '' : 's'} ahead of your local ${b.short} — we'll walk origin's version`,
+              `${b.upstream} ist deinem lokalen ${b.short} ${b.behind} Commit${b.behind === 1 ? '' : 's'} voraus — wir nehmen die Version von origin`
+            )
           )}
           {b.behind > 0 && b.ahead > 0 && (
-            <>
-              <b className="text-gray-200">{b.short}</b> has diverged from {b.upstream} ({b.ahead} yours, {b.behind}{' '}
-              theirs) — we'll walk your local commits
-            </>
+            say(
+              `${b.short} has diverged from ${b.upstream} (${b.ahead} yours, ${b.behind} theirs) — we'll walk your local commits`,
+              `${b.short} und ${b.upstream} sind auseinandergelaufen (${b.ahead} von dir, ${b.behind} von dort) — wir nehmen deine lokalen Commits`
+            )
           )}
           {b.behind === 0 && b.ahead > 0 && (
-            <>
-              <b className="text-gray-200">{b.short}</b> has {b.ahead} unpushed commit{b.ahead === 1 ? '' : 's'} —
-              we'll walk your local version
-            </>
+            say(
+              `${b.short} has ${b.ahead} unpushed commit${b.ahead === 1 ? '' : 's'} — we'll walk your local version`,
+              `${b.short} hat ${b.ahead} nicht gepushte${b.ahead === 1 ? 'n' : ''} Commit${b.ahead === 1 ? '' : 's'} — wir nehmen deine lokale Version`
+            )
           )}
         </Note>
       ))}

@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { useGame } from '../game/store'
@@ -73,7 +74,7 @@ export default function UnderstandingMap() {
   return (
     <aside className="flex h-full w-64 flex-none flex-col border-r border-ink-800 bg-ink-900/40">
       <div className="p-4">
-        <div className="text-[11px] uppercase tracking-wide text-ink-600">Understanding map</div>
+        <div className="text-[11px] uppercase tracking-wide text-ink-600">{tr('Understanding map')}</div>
         <div className="mt-2 flex items-center gap-2">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-800">
             <div className="h-full rounded-full bg-glass-accent2 transition-all" style={{ width: `${pct}%` }} />
@@ -83,7 +84,7 @@ export default function UnderstandingMap() {
           </span>
         </div>
         <p className="mt-1 text-[10.5px] text-ink-600">
-          {pct === 100 ? "you've walked the whole change ✓" : 'sections → blocks you have explored'}
+          {pct === 100 ? tr("you've walked the whole change ✓") : tr('sections → blocks you have explored')}
         </p>
       </div>
 
@@ -97,7 +98,7 @@ export default function UnderstandingMap() {
             )}
           >
             <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-glass-accent/15 text-[10px] text-glass-accent">✦</span>
-            <span className="text-[12.5px] text-gray-200">The big picture</span>
+            <span className="text-[12.5px] text-gray-200">{tr('The big picture')}</span>
           </button>
         )}
         {plans.map((p, i) => {
@@ -129,7 +130,7 @@ export default function UnderstandingMap() {
                 <div className="min-w-0 flex-1">
                   <div className={cn('truncate text-[12.5px]', isWalked ? 'text-gray-300' : 'text-gray-200')}>{p.title}</div>
                   <div className="truncate text-[10.5px] text-ink-600">
-                    {isBusy ? 'investigating…' : section ? `${section.chunks.length} blocks` : `${p.files.length} file${p.files.length === 1 ? '' : 's'}`}
+                    {isBusy ? tr('investigating…') : section ? tr('{0} blocks', section.chunks.length) : p.files.length === 1 ? tr('1 file') : tr('{0} files', p.files.length)}
                   </div>
                 </div>
                 {section && !present && <span className="mt-0.5 text-[10px] text-ink-600">{isOpen ? '▾' : '▸'}</span>}
@@ -161,7 +162,7 @@ export default function UnderstandingMap() {
                             <button
                               onClick={() => toggleChunk(ckey)}
                               className="no-drag px-1.5 py-1.5 text-[9px] text-ink-600 hover:text-white"
-                              title={`${symbols.length} symbols`}
+                              title={tr('{0} symbols', symbols.length)}
                             >
                               {isExp ? '▾' : '▸'}
                             </button>
@@ -188,13 +189,13 @@ export default function UnderstandingMap() {
                       </div>
                     )
                   })}
-                  {section.chunks.length === 0 && <div className="px-2 py-1 text-[10.5px] text-ink-600">no code blocks</div>}
+                  {section.chunks.length === 0 && <div className="px-2 py-1 text-[10.5px] text-ink-600">{tr('no code blocks')}</div>}
                 </div>
               )}
             </div>
           )
         })}
-        {plans.length === 0 && <div className="px-2 py-4 text-[12px] text-ink-600">mapping the change…</div>}
+        {plans.length === 0 && <div className="px-2 py-4 text-[12px] text-ink-600">{tr('mapping the change…')}</div>}
       </nav>
     </aside>
   )

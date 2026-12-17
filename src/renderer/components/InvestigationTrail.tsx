@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useState } from 'react'
 import type { TrailEntry } from '@shared/types'
 
@@ -19,12 +20,12 @@ export default function TrailChip({ trail }: { trail: TrailEntry[] }) {
   const summary =
     uniqueReads.length > 0
       ? `read ${uniqueReads.slice(0, 3).map(short).join(', ')}${uniqueReads.length > 3 ? ` +${uniqueReads.length - 3} more` : ''}`
-      : `${trail.length} lookups`
+      : tr('{0} lookups', trail.length)
 
   return (
     <div className="mt-2 text-[11px]">
       <button onClick={() => setOpen((o) => !o)} className="no-drag text-ink-600 hover:text-glass-accent">
-        🔬 Glassbox {summary} to explain this {open ? '▾' : '▸'}
+        🔬 Glassbox {summary} {tr('to explain this')} {open ? '▾' : '▸'}
       </button>
       {open && (
         <ul className="mt-1 space-y-0.5 rounded border border-ink-700 bg-ink-900/60 p-2 font-mono text-[10.5px] text-gray-400">

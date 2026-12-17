@@ -32,11 +32,15 @@ const api: GlassboxApi = {
     ipcRenderer.invoke('agent:deeper', diff, anchor, current),
   chat: (diff: DiffSummary, history: ChatMessage[], question: string, context?: string) =>
     ipcRenderer.invoke('agent:chat', diff, history, question, context),
-  scoreAnswer: (diff, question, reference, userAnswer) =>
-    ipcRenderer.invoke('agent:score', diff, question, reference, userAnswer),
+  scoreAnswer: (diff, question, reference, userAnswer, level) =>
+    ipcRenderer.invoke('agent:score', diff, question, reference, userAnswer, level),
   assessFinding: (diff, anchor, note) => ipcRenderer.invoke('agent:assess', diff, anchor, note),
   generateReview: (diff, decision, notes) => ipcRenderer.invoke('agent:review', diff, decision, notes),
 
+  askTutor: (diff, request) => ipcRenderer.invoke('agent:tutor', diff, request),
+  cancelTutor: (id) => ipcRenderer.invoke('agent:tutor:cancel', id),
+
+  listCourses: () => ipcRenderer.invoke('session:list'),
   loadSession: (key: string) => ipcRenderer.invoke('session:load', key),
   saveSession: (session: PersistedSession) => ipcRenderer.invoke('session:save', session),
 

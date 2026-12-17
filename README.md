@@ -2,7 +2,7 @@
 
 # 🔮 GLASSBOX
 
-### don't read the diff like a caveman 🗿 — turn the PR into a game and actually *get it* 🧠✨
+### learn your own codebase like you'd learn a language 🧠✨ — bite-sized lessons, real code, a tutor that never sighs
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-7c9cff.svg)](LICENSE)
 ![Electron](https://img.shields.io/badge/Electron-33-5ee0c0?logo=electron&logoColor=white)
@@ -11,9 +11,11 @@
 ![LangChain](https://img.shields.io/badge/LangChain-deepagents-ffb86b)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-2ea043.svg)
 
-**code review, but it's Duolingo.** an AI agent reads the whole change, then turns it into a course: a path of bite-sized lessons where you *predict* what the code does before it's explained, get instant ✅/❌ feedback, and every question you miss comes back until it sticks. you don't *review* the diff. you *speedrun understanding it.*
+**Duolingo, but the language is your repo.** an AI agent reads your code, then turns it into a course: a path of bite-sized lessons with moving pictures, real code you read line by line, and questions with instant ✅/❌ feedback. never coded? it starts at zero. ship code for a living? it notices and skips the baby steps. stuck? **Glint**, the tutor, sees the screen you're on.
 
-`🎯 predict` · `✅ instant feedback` · `🔁 mistakes come back` · `🔥 streaks` · `🪙 coins` · `💯 no cap`
+three ways in: **🎓 the whole codebase** (a course from zero), **⚔️ a change** (understand a PR before you approve it), **❓ a question** ("how does login work?").
+
+`📈 fits your level` · `🧊 AI tutor` · `🎯 predict` · `✅ instant feedback` · `🔁 mistakes come back` · `🔥 streaks` · `🪙 coins` · `💯 no cap`
 
 </div>
 
@@ -31,14 +33,35 @@ it is **NOT** a reviewer. **NOT** a linter. **NOT** a vibe-killing quality score
 
 ## how a lesson works 🎓
 
-the change becomes a **path**: a warm-up, one lesson per section, and your verdict at the end. lessons unlock in order (or jump ahead), and the next one is prepared in the background so **Start** is instant.
+### it works out your level 📈
+
+the first warm-up has three tiny snippets. from then on every first-try answer nudges its idea of how well you read code, and lessons are built to match:
+
+| level | what changes |
+|-------|--------------|
+| 🌱 **new to code** | reads each block *with* you, line by line, explaining every symbol — then asks |
+| 🌿 **know the basics** | you predict first, then walk through the code |
+| 🌳 **read code fluently** | no simplified versions, harder questions: exact values, execution order, edge cases |
+
+it starts by assuming nothing, moves up or down on its own, and you can pin a level yourself on the path. switching costs nothing — every lesson already contains all three.
+
+### stuck? ask Glint 🧊
+
+the little glass cube in the corner (or press `?`) is a tutor that sees the exact screen, code and answer in front of you. while a question is open it gives **hints, never the answer**. after a miss it tells you what your pick got wrong. need more? it can go dig through the actual repo.
+
+### the screens
+
+your course is a **path**: a warm-up, one lesson per section, and your verdict at the end. lessons unlock in order (or jump ahead), and the next one is prepared in the background so **Start** is instant.
 
 every lesson **teaches before it tests**. it opens with the idea in everyday words — plus the handful of jargon words you need — and only then goes near the real code. each block shows up simplified first, so the real one reads as a variation of something you already get:
 
 | screen | what you do |
 |--------|-------------|
 | ✦ **the idea** | what this part is *for*, in plain words, with an analogy and a mini-glossary — no code |
+| 🗺 **the picture** | the parts as boxes, with something moving between them step by step — then: *where does it go next?* |
 | ◻ **simplified first** | a 4-line, made-up version of the block: the shape of the idea, none of the noise |
+| 📖 **read it together** | the real code, a few lines lit at a time: what they do, and how to read the symbols |
+| 🎛 **what if?** | switch the input and watch which lines run and what comes out |
 | 🎯 **predict** | now the real block — say what it does *before* the explanation |
 | 📖 **learn** | then its story: what it does, with how-it-fits / who-calls-it / the gotcha one click away |
 | 👆 **find it** | tap the line where a step happens |
@@ -47,9 +70,9 @@ every lesson **teaches before it tests**. it opens with the idea in everyday wor
 | 🔢 **predict the value** | what does this variable hold *here*? |
 | ✍️ **fill the gap** · **explain it** | complete an insight; explain it in your own words (AI-graded) |
 
-a lesson stays sittable on purpose: at most 3 code blocks, 2 questions and 2 exercises — about a dozen screens.
+a lesson stays sittable on purpose: 2–3 code blocks and a handful of questions. which screens you get depends on your level.
 
-hit **Check** → a green or red sheet tells you why → **Continue**. miss one and it comes back before the lesson ends; it also lands in **Practice** for later. finish and you get the results screen — XP, accuracy, time — plus your streak and daily goal. keyboard all the way: `1-4` to pick, `Enter` to check/continue, `Esc` to quit.
+hit **Check** → a green or red sheet tells you why → **Continue**. miss one and it comes back before the lesson ends (twice at most — then it waits in **Practice**). finish and you get the results screen — XP, accuracy, time — plus your streak and daily goal. keyboard all the way: `1-4` to pick, `Enter` to check/continue, `←` `→` to step, `?` for the tutor, `Esc` to quit.
 
 prefer a reference view? **Read** shows everything on one page, **Slides** one section at a time.
 
@@ -117,14 +140,17 @@ npm run dist:mac          # mac only — signs with your Developer ID if you hav
 npm run dist:mac:unsigned # mac only — skips the keychain entirely
 ```
 
-then: **drop a repo 📁 → pick the matchup ⚔️ (base 🆚 feature) → let's gooo 🚀**
+then: **drop a repo 📁 → pick your quest 🧭 (whole codebase · a change · a question) → let's gooo 🚀**
+
+picking up where you left off? your courses are listed on the start screen.
 
 ```bash
 npm run build       # production build (out/)
 npm run typecheck   # tsc for main + renderer
+npm test            # vitest: level model, lesson building, tutor rules
 ```
 
-**requirements:** Node 18+ (built on Node 26) · a local **git** repo with two branches · an LLM provider (below).
+**requirements:** Node 18+ (built on Node 26) · a local **git** repo (two branches if you want to study a change) · an LLM provider (below).
 
 ## pick your fighter 🥊 (LLM providers)
 
@@ -160,7 +186,7 @@ single **Electron + TypeScript** codebase. no Python sidecar. three layers:
 
 ## try it instantly 🧪
 
-any repo with two branches works. spin a scratch one:
+any git repo works: pick it, keep **whole codebase**, go. to study a change, spin a scratch one:
 
 ```bash
 mkdir /tmp/demo && cd /tmp/demo && git init

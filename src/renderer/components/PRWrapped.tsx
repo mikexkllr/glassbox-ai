@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../store'
@@ -45,34 +46,34 @@ export default function PRWrapped({ onProceed, onClose }: { onProceed: () => voi
     }
 
     const out: Slide[] = [
-      { kind: 'stat', emoji: '📼', value: 'Your PR, Wrapped', label: "here's what you cracked", accent: '#7c9cff' },
-      { kind: 'stat', emoji: '🪙', value: g.lifetimeCoins.toLocaleString(), label: 'coins earned, all-time', accent: '#ffb86b' },
+      { kind: 'stat', emoji: '📼', value: tr('Your PR, Wrapped'), label: tr("here's what you cracked"), accent: '#7c9cff' },
+      { kind: 'stat', emoji: '🪙', value: g.lifetimeCoins.toLocaleString(), label: tr('coins earned, all-time'), accent: '#ffb86b' },
       { kind: 'stat', emoji: '🎚️', value: `LVL ${level}`, label: rankTitle(level), accent: '#5ee0c0' }
     ]
     if (g.bestCombo >= 2)
-      out.push({ kind: 'stat', emoji: '🔥', value: `${g.bestCombo}×`, label: 'your peak combo', accent: '#ff5db1' })
+      out.push({ kind: 'stat', emoji: '🔥', value: `${g.bestCombo}×`, label: tr('your peak combo'), accent: '#ff5db1' })
     if (totalSections)
       out.push({
         kind: 'stat',
         emoji: '📂',
         value: `${Math.min(explored, totalSections)}/${totalSections}`,
-        label: 'sections explored',
+        label: tr('sections explored'),
         accent: '#7c9cff'
       })
-    if (vaults) out.push({ kind: 'stat', emoji: '🔐', value: `${vaults}`, label: vaults === 1 ? 'vault cracked' : 'vaults cracked', accent: '#ffb86b' })
-    if (quizzes) out.push({ kind: 'stat', emoji: '🧠', value: `${quizzes}`, label: 'quizzes aced', accent: '#5ee0c0' })
-    if (insights) out.push({ kind: 'stat', emoji: '💡', value: `${insights}`, label: 'insights revealed', accent: '#ffd23f' })
+    if (vaults) out.push({ kind: 'stat', emoji: '🔐', value: `${vaults}`, label: vaults === 1 ? tr('vault cracked') : tr('vaults cracked'), accent: '#ffb86b' })
+    if (quizzes) out.push({ kind: 'stat', emoji: '🧠', value: `${quizzes}`, label: tr('quizzes aced'), accent: '#5ee0c0' })
+    if (insights) out.push({ kind: 'stat', emoji: '💡', value: `${insights}`, label: tr('insights revealed'), accent: '#ffd23f' })
     if (blindSpot)
       out.push({
         kind: 'stat',
         emoji: '🕳️',
         value: blindSpot.name,
-        label: 'your biggest blind spot',
-        sub: `${blindSpot.churn} changed lines you never opened`,
+        label: tr('your biggest blind spot'),
+        sub: tr('{0} changed lines you never opened', blindSpot.churn),
         accent: '#f85149'
       })
     else if (totalSections)
-      out.push({ kind: 'stat', emoji: '🧹', value: 'Clean sweep', label: 'you opened every changed file', accent: '#2ea043' })
+      out.push({ kind: 'stat', emoji: '🧹', value: tr('Clean sweep'), label: tr('you opened every changed file'), accent: '#2ea043' })
     out.push({ kind: 'finale' })
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,15 +130,15 @@ export default function PRWrapped({ onProceed, onClose }: { onProceed: () => voi
                 className="flex flex-col items-center"
               >
                 <div className="text-[64px]">🚀</div>
-                <div className="mt-2 text-[26px] font-black text-white">Ready to ship?</div>
+                <div className="mt-2 text-[26px] font-black text-white">{tr('Ready to ship?')}</div>
                 <p className="mt-1 max-w-[260px] text-[12.5px] text-ink-600">
-                  You did the reading. Time to spend those coins and mint your verdict.
+                  {tr('You did the reading. Time to spend those coins and mint your verdict.')}
                 </p>
                 <button
                   onClick={onProceed}
                   className="no-drag mt-5 rounded-xl bg-gradient-to-r from-glass-warm to-glass-accent2 px-7 py-3 text-[15px] font-black text-ink-950 transition-transform hover:scale-[1.03]"
                 >
-                  🎰 Mint your verdict
+                  {tr('🎰 Mint your verdict')}
                 </button>
               </motion.div>
             )}
@@ -151,7 +152,7 @@ export default function PRWrapped({ onProceed, onClose }: { onProceed: () => voi
             disabled={i === 0}
             className="no-drag text-[12px] text-ink-600 hover:text-white disabled:opacity-30"
           >
-            ← back
+            {tr('← back')}
           </button>
           <div className="flex gap-1.5">
             {slides.map((_, n) => (
@@ -168,7 +169,7 @@ export default function PRWrapped({ onProceed, onClose }: { onProceed: () => voi
               onClick={() => setI((n) => Math.min(slides.length - 1, n + 1))}
               className="no-drag rounded-lg bg-glass-accent px-3 py-1 text-[12px] font-bold text-ink-950 hover:brightness-110"
             >
-              next →
+              {tr('next →')}
             </button>
           )}
         </div>

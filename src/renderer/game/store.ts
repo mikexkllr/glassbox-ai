@@ -1,7 +1,10 @@
+import { tr } from '../lib/i18n'
 import { create } from 'zustand'
 import { play, playCombo, setMuted, setPack } from './sfx'
 import { DEFAULT_EQUIPPED, cosmeticById, type CosmeticSlot } from './cosmetics'
 import { powerupById } from './powerups'
+import { NEW_LEARNER, observe, restoreLearner, type Learner } from '../lib/learner'
+import type { LearnerLevel } from '@shared/types'
 
 export const COMBO_WINDOW_MS = 7000
 export const XP_PER_LEVEL = 400
@@ -21,7 +24,7 @@ const RANKS = [
   'Legend'
 ]
 export function rankTitle(level: number): string {
-  return RANKS[Math.min(RANKS.length - 1, level - 1)] ?? 'Legend'
+  return tr(RANKS[Math.min(RANKS.length - 1, level - 1)] ?? 'Legend')
 }
 
 export type FxKind = 'coin' | 'confetti' | 'levelup' | 'combo' | 'toast' | 'jackpot' | 'crit' | 'hype'
@@ -130,6 +133,8 @@ interface GameState {
   /** XP earned from lessons on `dailyXpDay` — the daily-goal meter. */
   dailyXp: number
   dailyXpDay: string
+  /** How well this person reads code, inferred from their answers. */
+  learner: Learner
   // lifetime stats
   spins: number
   bugsCaught: number
@@ -164,6 +169,11 @@ interface GameState {
    * the lesson's own results screen is the celebration.
    */
   completeLesson: (r: { xp: number; coins: number }) => { streak: number; extended: boolean; goalReached: boolean }
+  /** Feed one first attempt into the learner model. */
+  observeAnswer: (difficulty: number, result: number, step?: number) => void
+  finishPlacement: () => void
+  /** Pick a level by hand, or null to go back to inferring it. */
+  setLearnerOverride: (level: LearnerLevel | null) => void
   claimDaily: () => number
   recordSpin: () => void
   buyBoost: (id: string) => boolean
@@ -175,8 +185,10 @@ interface GameState {
   resetProfile: () => void
 }
 
-export function todayStr(): string {
-  return new Date().toISOString().slice(0, 10)
+/** Today in the learner's own timezone — a streak must not end at 1 a.m. because UTC rolled over. */
+export function todayStr(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 function dayDiff(a: string, b: string): number {
   const da = Date.parse(a + 'T00:00:00')
@@ -276,6 +288,7 @@ export const useGame = create<GameState>((set, get) => {
         dailyClaimedDay: s.dailyClaimedDay,
         dailyXp: s.dailyXp,
         dailyXpDay: s.dailyXpDay,
+        learner: s.learner,
         spins: s.spins,
         bugsCaught: s.bugsCaught,
         boosts: s.boosts,
@@ -318,6 +331,7 @@ export const useGame = create<GameState>((set, get) => {
     dailyClaimedDay: saved.dailyClaimedDay ?? '',
     dailyXp: saved.dailyXp ?? 0,
     dailyXpDay: saved.dailyXpDay ?? '',
+    learner: restoreLearner(saved.learner),
     spins: saved.spins ?? 0,
     bugsCaught: saved.bugsCaught ?? 0,
 
@@ -366,7 +380,7 @@ export const useGame = create<GameState>((set, get) => {
       })
 
       if (critMult > 1) {
-        get().pushFx({ kind: 'crit', amount: critMult, text: critMult === 3 ? 'MEGA CRIT!' : 'CRIT!' })
+        get().pushFx({ kind: 'crit', amount: critMult, text: critMult === 3 ? tr('MEGA CRIT!') : tr('CRIT!') })
         if (s.sfxOn) play(critMult === 3 ? 'jackpot' : 'crit')
       }
 
@@ -402,7 +416,7 @@ export const useGame = create<GameState>((set, get) => {
       const s = get()
       if (s.coins < amount) {
         if (s.sfxOn) play('wrong')
-        get().pushFx({ kind: 'toast', text: `Need ${amount - s.coins} more 🪙`, tone: 'bad' })
+        get().pushFx({ kind: 'toast', text: tr('Need {0} more 🪙', amount - s.coins), tone: 'bad' })
         return false
       }
       set({ coins: s.coins - amount })
@@ -429,7 +443,7 @@ export const useGame = create<GameState>((set, get) => {
       set((s) => ({ owned: [...s.owned, id] }))
       get().equipCosmetic(c.slot, id)
       get().unlock('stylish')
-      get().pushFx({ kind: 'toast', text: `Unlocked ${c.name} 🛍️`, tone: 'good' })
+      get().pushFx({ kind: 'toast', text: tr('Unlocked {0} 🛍️', tr(c.name)), tone: 'good' })
       persist()
       return true
     },
@@ -492,7 +506,7 @@ export const useGame = create<GameState>((set, get) => {
       if (s.achievements.includes(id) || !ACHIEVEMENTS[id]) return
       set({ achievements: [...s.achievements, id] })
       const a = ACHIEVEMENTS[id]
-      get().pushFx({ kind: 'toast', text: `${a.emoji} ${a.label}`, tone: 'good' })
+      get().pushFx({ kind: 'toast', text: `${a.emoji} ${tr(a.label)}`, tone: 'good' })
       get().pushFx({ kind: 'confetti' })
       if (s.sfxOn) play('jackpot')
       persist()
@@ -577,13 +591,28 @@ export const useGame = create<GameState>((set, get) => {
       return { streak, extended, goalReached: before < DAILY_GOAL_XP && before + xp >= DAILY_GOAL_XP }
     },
 
+    observeAnswer: (difficulty, result, step) => {
+      set((s) => ({ learner: observe(s.learner, difficulty, result, step) }))
+      persist()
+    },
+
+    finishPlacement: () => {
+      set((s) => ({ learner: { ...s.learner, placed: true } }))
+      persist()
+    },
+
+    setLearnerOverride: (override) => {
+      set((s) => ({ learner: { ...s.learner, override } }))
+      persist()
+    },
+
     claimDaily: () => {
       const today = todayStr()
       const s = get()
       if (s.dailyClaimedDay === today) return 0
       set({ dailyClaimedDay: today })
       const amount = 30 + Math.max(0, s.streak - 1) * 15
-      get().award(amount, { reason: `day ${Math.max(1, s.streak)} 🔥`, sound: 'levelup', confetti: true })
+      get().award(amount, { reason: tr('day {0} 🔥', Math.max(1, s.streak)), sound: 'levelup', confetti: true })
       persist()
       return amount
     },
@@ -601,7 +630,7 @@ export const useGame = create<GameState>((set, get) => {
       const until = Math.max(Date.now(), get().boosts[id] ?? 0) + p.durationMs
       set((s) => ({ boosts: { ...s.boosts, [id]: until } }))
       get().unlock('juiced')
-      get().pushFx({ kind: 'toast', text: `${p.emoji} ${p.name} active!`, tone: 'good' })
+      get().pushFx({ kind: 'toast', text: tr('{0} {1} active!', p.emoji, tr(p.name)), tone: 'good' })
       if (get().sfxOn) play('chest')
       persist()
       return true
@@ -625,7 +654,7 @@ export const useGame = create<GameState>((set, get) => {
         coins: 0, xp: 0, lifetimeCoins: 0, combo: 0, bestCombo: 0, achievements: [],
         rewarded: {}, globalRewarded: {}, progress: {},
         streak: 0, bestStreak: 0, lastActiveDay: '', dailyClaimedDay: '', dailyXp: 0, dailyXpDay: '', spins: 0, bugsCaught: 0,
-        boosts: {}, owned: [], equipped: { ...DEFAULT_EQUIPPED }, srs: {}, bestTimes: {}
+        learner: NEW_LEARNER, boosts: {}, owned: [], equipped: { ...DEFAULT_EQUIPPED }, srs: {}, bestTimes: {}
       })
       setPack(DEFAULT_EQUIPPED.sound)
       persist()

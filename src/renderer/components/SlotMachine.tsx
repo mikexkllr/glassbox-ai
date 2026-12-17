@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useGame } from '../game/store'
@@ -25,18 +26,18 @@ export default function SlotMachine() {
   const settle = (finals: string[]) => {
     const [a, b, c] = finals
     let win = 0
-    let text = 'No luck — spin again 🎲'
+    let text = tr('No luck — spin again 🎲')
     let tone: 'win' | 'lose' = 'lose'
     if (a === '🐛' && b === '🐛' && c === '🐛') {
-      text = 'THREE BUGS 🐛🐛🐛 — you shipped to prod on a Friday. No payout.'
+      text = tr('THREE BUGS 🐛🐛🐛 — you shipped to prod on a Friday. No payout.')
       if (sfxOn) play('wrong')
     } else if (a === b && b === c) {
       win = PAYOUT3[a] ?? 60
-      text = `JACKPOT! ${a}${a}${a}`
+      text = tr('JACKPOT! {0}{1}{2}', a, a, a)
       tone = 'win'
     } else if (a === b || b === c || a === c) {
       win = 25
-      text = 'Two of a kind — small win!'
+      text = tr('Two of a kind — small win!')
       tone = 'win'
     } else {
       if (sfxOn) play('wrong')
@@ -82,7 +83,7 @@ export default function SlotMachine() {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-1 text-[12px] text-ink-600">Spend {COST}🪙 per spin · match 3 to win · avoid the bugs 🐛</div>
+      <div className="mb-1 text-[12px] text-ink-600">{tr('Spend')} {COST}{tr('🪙 per spin · match 3 to win · avoid the bugs 🐛')}</div>
       <div className="my-3 flex gap-3 rounded-2xl border-2 border-glass-warm/50 bg-ink-950 p-4 shadow-inner">
         {reels.map((r, i) => (
           <motion.div
@@ -111,9 +112,9 @@ export default function SlotMachine() {
         disabled={spinning || coins < COST}
         className="no-drag rounded-xl bg-gradient-to-r from-glass-warm to-glass-accent2 px-8 py-3 text-[15px] font-black text-ink-950 transition-transform hover:scale-[1.02] disabled:opacity-50"
       >
-        {spinning ? '🎰 spinning…' : `🎰 SPIN (−${COST}🪙)`}
+        {spinning ? tr('🎰 spinning…') : tr('🎰 SPIN (−{0}🪙)', COST)}
       </button>
-      {coins < COST && <p className="mt-2 text-[11px] text-glass-del">Not enough coins — go learn some code 🤓</p>}
+      {coins < COST && <p className="mt-2 text-[11px] text-glass-del">{tr('Not enough coins — go learn some code 🤓')}</p>}
     </div>
   )
 }

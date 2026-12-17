@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { FindingSeverity, ReviewFinding, WalkthroughSection } from '@shared/types'
@@ -121,14 +122,14 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
         createdAt: Date.now()
       })
       rewardOnce(`hunt:found:${section.id}:${hit.id}`, SEV[hit.severity].bounty, {
-        reason: 'bug spotted! 🐛',
+        reason: tr('bug spotted! 🐛'),
         sound: 'jackpot',
         confetti: true
       })
       unlock('bug_hunter')
       // Cleared the whole section?
       if (foundCount + 1 >= planted.length) {
-        rewardOnce(`hunt:clear:${section.id}`, 40, { reason: 'hunt cleared 🦅', sound: 'levelup', confetti: true })
+        rewardOnce(`hunt:clear:${section.id}`, 40, { reason: tr('hunt cleared 🦅'), sound: 'levelup', confetti: true })
         unlock('eagle_eye')
       }
       setResult({ kind: 'hit', finding: hit })
@@ -139,7 +140,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
 
     // 2) Free-form concern — make them say what's wrong, then let the AI judge.
     if (!note.trim()) {
-      pushFx({ kind: 'toast', text: 'Add a note — what looks wrong here?', tone: 'bad' })
+      pushFx({ kind: 'toast', text: tr('Add a note — what looks wrong here?'), tone: 'bad' })
       return
     }
     setBusy(true)
@@ -159,7 +160,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
       })
       const payout = Math.max(2, Math.round((a.score / 100) * 22))
       rewardOnce(`hunt:freeform:${id}`, payout, {
-        reason: a.score >= 60 ? 'sharp eye 👁️' : 'logged',
+        reason: a.score >= 60 ? tr('sharp eye 👁️') : 'logged',
         sound: a.score >= 60 ? 'coin' : 'tick'
       })
       if (a.score >= 50) unlock('bug_hunter')
@@ -167,7 +168,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
       setSel(null)
       setNote('')
     } catch (e) {
-      pushFx({ kind: 'toast', text: `Couldn't reach the reviewer: ${(e as Error).message}`, tone: 'bad' })
+      pushFx({ kind: 'toast', text: tr("Couldn't reach the reviewer: {0}", (e as Error).message), tone: 'bad' })
     }
     setBusy(false)
   }
@@ -200,8 +201,8 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
       >
         {/* header */}
         <div className="flex flex-none items-center gap-3 border-b border-ink-800 px-5 py-3">
-          <div className="text-[16px] font-bold text-white">🐛 Bug Hunt</div>
-          <div className="text-[12px] text-ink-600">spot what a reviewer would flag · earn the bounty · learn the why</div>
+          <div className="text-[16px] font-bold text-white">{tr('🐛 Bug Hunt')}</div>
+          <div className="text-[12px] text-ink-600">{tr('spot what a reviewer would flag · earn the bounty · learn the why')}</div>
           <button onClick={onClose} className="no-drag ml-auto text-ink-600 hover:text-white">✕</button>
         </div>
 
@@ -209,8 +210,8 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
           <div className="flex flex-1 items-center justify-center p-10 text-center">
             <div>
               <div className="text-[40px]">🔍</div>
-              <p className="mt-3 text-[14px] text-gray-300">No reviewer flags to hunt yet.</p>
-              <p className="mt-1 text-[12px] text-ink-600">Explore more sections — Glassbox plants potential issues as it reads them.</p>
+              <p className="mt-3 text-[14px] text-gray-300">{tr('No reviewer flags to hunt yet.')}</p>
+              <p className="mt-1 text-[12px] text-ink-600">{tr('Explore more sections — Glassbox plants potential issues as it reads them.')}</p>
             </div>
           </div>
         ) : (
@@ -240,18 +241,18 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
             </aside>
 
             {/* hunt board */}
-            <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <div className="flex flex-none items-center gap-3 border-b border-ink-800 px-5 py-2.5">
                 <div className="text-[13px] font-semibold text-white">{section.title}</div>
                 <div className="text-[12px] text-glass-del">
-                  Found {foundCount}/{planted.length}
+                  {tr('Found')} {foundCount}/{planted.length}
                 </div>
                 <button
                   onClick={revealMissed}
                   disabled={foundCount >= planted.length}
                   className="no-drag ml-auto rounded-lg border border-ink-700 px-2.5 py-1 text-[11.5px] text-gray-300 hover:border-ink-600 disabled:opacity-40"
                 >
-                  Reveal the ones I missed
+                  {tr('Reveal the ones I missed')}
                 </button>
               </div>
 
@@ -271,7 +272,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
                         title={shown ? f.explanation : undefined}
                       >
                         {got ? '✓ ' : shown ? '👁 ' : '🔍 '}
-                        <span className="font-medium">{shown ? `${SEV[f.severity].emoji} ${f.title}` : `Clue ${i + 1}`}</span>
+                        <span className="font-medium">{shown ? `${SEV[f.severity].emoji} ${f.title}` : tr('Clue {0}', i + 1)}</span>
                         {!shown && <span className="text-ink-600"> — {f.hint}</span>}
                       </div>
                     )
@@ -307,7 +308,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
                           )}
                         >
                           <div className="flex items-center gap-2 text-[13px] font-bold text-white">
-                            {result.score >= 60 ? '👁️ Fair flag' : '🤔 Noted'} · {SEV[result.severity].emoji} {SEV[result.severity].label}
+                            {result.score >= 60 ? tr('👁️ Fair flag') : tr('🤔 Noted')} · {SEV[result.severity].emoji} {tr(SEV[result.severity].label)}
                             <span className="ml-auto font-mono text-[12px] text-glass-warm">{result.score}/100</span>
                           </div>
                           <p className="mt-1 text-[13px] font-medium text-gray-200">{result.verdict}</p>
@@ -333,8 +334,8 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
                         {sel.file}:{selStart}
                         {selEnd !== selStart ? `-${selEnd}` : ''}
                       </span>
-                      <span>selected — shift-click to extend the range</span>
-                      <button onClick={() => setSel(null)} className="no-drag ml-auto text-ink-600 hover:text-white">clear</button>
+                      <span>{tr('selected — shift-click to extend the range')}</span>
+                      <button onClick={() => setSel(null)} className="no-drag ml-auto text-ink-600 hover:text-white">{tr('clear')}</button>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="flex gap-1">
@@ -347,7 +348,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
                               severity === k ? SEV[k].cls + ' bg-ink-800' : 'border-ink-700 text-ink-600 hover:text-gray-300'
                             )}
                           >
-                            {SEV[k].emoji} {SEV[k].label}
+                            {SEV[k].emoji} {tr(SEV[k].label)}
                           </button>
                         ))}
                       </div>
@@ -355,7 +356,7 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && submitFlag()}
-                        placeholder="What's wrong here? (needed for a free-form flag)"
+                        placeholder={tr("What's wrong here? (needed for a free-form flag)")}
                         className="no-drag flex-1 rounded-lg border border-ink-700 bg-ink-950 px-3 py-1.5 text-[13px] outline-none focus:border-glass-del/50"
                       />
                       <button
@@ -363,13 +364,13 @@ export default function BugHunt({ onClose, focusSectionId }: { onClose: () => vo
                         disabled={busy}
                         className="no-drag rounded-lg bg-gradient-to-r from-glass-del to-glass-warm px-4 py-1.5 text-[13px] font-bold text-ink-950 hover:brightness-110 disabled:opacity-60"
                       >
-                        {busy ? '🔎 checking…' : '🚩 Flag it'}
+                        {busy ? tr('🔎 checking…') : tr('🚩 Flag it')}
                       </button>
                     </div>
                   </div>
                 ) : (
                   <div className="px-1 py-1 text-center text-[12px] text-ink-600">
-                    Click a suspicious line above to flag it. Land a hidden finding for the bounty, or raise your own concern for the AI to judge.
+                    {tr('Click a suspicious line above to flag it. Land a hidden finding for the bounty, or raise your own concern for the AI to judge.')}
                   </div>
                 )}
               </div>
@@ -386,7 +387,7 @@ function FindingCard({ finding, tone }: { finding: ReviewFinding; tone: 'hit' | 
   return (
     <div className={cn('rounded-xl border p-4', hit ? 'border-glass-add/40 bg-glass-add/5' : 'border-glass-warm/30 bg-glass-warm/5')}>
       <div className="flex items-center gap-2 text-[13px] font-bold text-white">
-        {hit ? '🎯 Nailed it!' : '👁 Missed this one'} · {SEV[finding.severity].emoji} {finding.title}
+        {hit ? tr('🎯 Nailed it!') : tr('👁 Missed this one')} · {SEV[finding.severity].emoji} {finding.title}
         <span className="ml-auto font-mono text-[11px] text-ink-600">
           {finding.file}:{finding.startLine}-{finding.endLine}
         </span>
@@ -394,7 +395,7 @@ function FindingCard({ finding, tone }: { finding: ReviewFinding; tone: 'hit' | 
       <p className="mt-2 text-[13px] leading-relaxed text-gray-200">{finding.explanation}</p>
       {finding.suggestion && (
         <div className="mt-2 rounded-md border border-glass-accent/30 bg-glass-accent/5 p-2 text-[12.5px] text-gray-200">
-          <span className="text-[11px] font-bold uppercase tracking-wide text-glass-accent">Fix: </span>
+          <span className="text-[11px] font-bold uppercase tracking-wide text-glass-accent">{tr('Fix:')} </span>
           {finding.suggestion}
         </div>
       )}
@@ -435,7 +436,7 @@ function HuntCode({
   onClickLine: (file: string, ln: number, shift: boolean) => void
 }) {
   const repoPath = useStore((s) => s.repoPath)
-  const ref = useStore((s) => s.feature)
+  const ref = useStore((s) => s.diff?.featureSha || s.feature)
   const theme = useGame((s) => s.equipped.theme)
   const [lines, setLines] = useState<Line[] | null>(null)
 
@@ -452,7 +453,7 @@ function HuntCode({
           if (alive) setLines(slice.map((l) => [{ content: l, color: '#c8ccd4', offset: 0 } as Line[number]]))
         }
       })
-      .catch(() => alive && setLines([[{ content: '(could not load file)', color: '#7d8597', offset: 0 } as Line[number]]]))
+      .catch(() => alive && setLines([[{ content: tr('(could not load file)'), color: '#7d8597', offset: 0 } as Line[number]]]))
     return () => {
       alive = false
     }
@@ -462,7 +463,7 @@ function HuntCode({
     <div className="overflow-hidden rounded-xl border border-ink-700 bg-ink-900">
       <div className="border-b border-ink-700 bg-ink-850 px-3 py-1.5 font-mono text-[10.5px] text-ink-600">{file}</div>
       {lines === null ? (
-        <div className="px-4 py-3 text-xs text-ink-600">loading code…</div>
+        <div className="px-4 py-3 text-xs text-ink-600">{tr('loading code…')}</div>
       ) : (
         <div className="overflow-x-auto py-1">
           {lines.map((toks, i) => {
@@ -474,7 +475,7 @@ function HuntCode({
                 key={i}
                 onClick={(e) => onClickLine(file, ln, e.shiftKey)}
                 className={cn(
-                  'flex cursor-pointer whitespace-pre px-2 hover:bg-ink-800/50',
+                  'flex cursor-pointer whitespace-pre px-2 font-mono text-[12.5px] hover:bg-ink-800/50',
                   selected && 'bg-glass-del/20 ring-1 ring-inset ring-glass-del/40',
                   !selected && t === 'found' && 'bg-glass-add/10',
                   !selected && t === 'revealed' && 'bg-glass-warm/10'

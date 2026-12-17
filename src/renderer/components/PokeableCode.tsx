@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { InlineExplanation, CodeAnchor } from '@shared/types'
@@ -21,6 +22,10 @@ interface Props {
   onLineClick?: (line: number) => void
   /** Extra classes for a line — e.g. the picked / right / wrong line in an exercise. */
   lineClass?: (line: number) => string | false | undefined
+  /** Scroll this line into view when it changes (and once the code has loaded). */
+  focusLine?: number
+  /** Last line of the passage starting at `focusLine`, so all of it is brought into view. */
+  focusEnd?: number
 }
 
 interface PopState {
@@ -39,11 +44,13 @@ export default function PokeableCode({
   activeLine,
   quiet,
   onLineClick,
-  lineClass
+  lineClass,
+  focusLine,
+  focusEnd
 }: Props) {
   const diff = useStore((s) => s.diff)
   const depth = useStore((s) => s.depth)
-  const ref = useStore((s) => s.feature)
+  const ref = useStore((s) => s.diff?.featureSha || s.feature)
   const repoPath = useStore((s) => s.repoPath)
 
   const rewardOnce = useGame((s) => s.rewardOnce)
@@ -70,7 +77,7 @@ export default function PokeableCode({
         }
       })
       .catch(() => {
-        if (alive) setLines([[{ content: '(could not load file)', color: '#7d8597', offset: 0 } as Line[number]]])
+        if (alive) setLines([[{ content: tr('(could not load file)'), color: '#7d8597', offset: 0 } as Line[number]]])
       })
     return () => {
       alive = false
@@ -89,6 +96,22 @@ export default function PokeableCode({
     }
     return map
   }, [explanations, file, startLine, endLine])
+
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!lines || !focusLine) return
+    const row = (n: number) => root.current?.querySelector<HTMLElement>(`[data-ln="${n}"]`)
+    const first = row(focusLine)
+    const last = row(focusEnd ?? focusLine) ?? first
+    let box = root.current?.parentElement ?? null
+    while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+    if (!first || !last || !box) return
+    const view = box.getBoundingClientRect()
+    const top = first.getBoundingClientRect().top
+    if (top >= view.top && last.getBoundingClientRect().bottom <= view.bottom) return
+    // Start near the top with a little context above, so the rest of the passage fits below.
+    box.scrollTop += top - view.top - box.clientHeight * 0.15
+  }, [lines, focusLine, focusEnd])
 
   const cancelClose = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current)
@@ -116,9 +139,9 @@ export default function PokeableCode({
   }
 
   return (
-    <div className="code-surface relative">
+    <div ref={root} className="code-surface relative">
       {lines === null ? (
-        <div className="px-4 py-3 text-xs text-ink-600">loading code…</div>
+        <div className="px-4 py-3 text-xs text-ink-600">{tr('loading code…')}</div>
       ) : (
         <div className="overflow-x-auto">
           {lines.map((toks, i) => {
@@ -130,6 +153,7 @@ export default function PokeableCode({
               <div
                 key={i}
                 id={`line-${file}-${ln}`}
+                data-ln={ln}
                 onClick={onLineClick ? () => onLineClick(ln) : undefined}
                 className={cn(
                   'code-line flex whitespace-pre px-2',
@@ -239,7 +263,7 @@ function Popover({
         <p className="mt-2 border-t border-ink-700 pt-2 text-[12.5px] leading-relaxed text-gray-300">{deeper}</p>
       )}
       <div className="mt-2 flex items-center gap-3 text-[11px] text-ink-600">
-        <span>{pop.pinned ? 'pinned' : 'click to pin'}</span>
+        <span>{pop.pinned ? 'pinned' : tr('click to pin')}</span>
         <button
           className="no-drag ml-auto rounded bg-ink-800 px-2 py-1 text-glass-accent2 hover:bg-ink-700 disabled:opacity-50"
           disabled={busy || !!deeper}
@@ -249,7 +273,7 @@ function Popover({
             setBusy(false)
           }}
         >
-          {busy ? 'digging…' : 'Go deeper ⤓'}
+          {busy ? 'digging…' : tr('Go deeper ⤓')}
         </button>
       </div>
     </div>

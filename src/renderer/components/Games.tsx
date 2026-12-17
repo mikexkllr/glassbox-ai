@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { WalkthroughSection } from '@shared/types'
@@ -34,21 +35,21 @@ export default function GamesHub() {
   if (game === 'predict') return <PredictDiff sections={sections} onBack={() => setGame(null)} />
 
   const codeCards: { id: GameId; emoji: string; title: string; desc: string }[] = [
-    { id: 'bughunt', emoji: '🐛', title: 'Bug Hunt', desc: 'One line was tampered with — spot the fake.' },
-    { id: 'predict', emoji: '🔮', title: 'Predict the Diff', desc: 'Read a changed block — guess what it does.' },
-    { id: 'order', emoji: '🔢', title: 'Order the Flow', desc: 'Click a value’s steps into execution order.' },
-    { id: 'match', emoji: '🧩', title: 'Match Up', desc: 'Pair each symbol with what it does.' },
-    { id: 'blank', emoji: '⌨️', title: 'Fill the Blank', desc: 'Type the missing identifier in real code.' }
+    { id: 'bughunt', emoji: '🐛', title: tr('Bug Hunt'), desc: tr('One line was tampered with — spot the fake.') },
+    { id: 'predict', emoji: '🔮', title: tr('Predict the Diff'), desc: tr('Read a changed block — guess what it does.') },
+    { id: 'order', emoji: '🔢', title: tr('Order the Flow'), desc: tr('Click a value’s steps into execution order.') },
+    { id: 'match', emoji: '🧩', title: tr('Match Up'), desc: tr('Pair each symbol with what it does.') },
+    { id: 'blank', emoji: '⌨️', title: tr('Fill the Blank'), desc: tr('Type the missing identifier in real code.') }
   ]
   const cards: { id: GameId; emoji: string; title: string; desc: string; badge?: string }[] = [
-    { id: 'blaster3d', emoji: '🪰', title: 'Bug Blaster 3D', desc: 'Bugs escaped into 3D space — zap them before time runs out.', badge: '3D' },
+    { id: 'blaster3d', emoji: '🪰', title: tr('Bug Blaster 3D'), desc: tr('Bugs escaped into 3D space — zap them before time runs out.'), badge: '3D' },
     ...(sections.length > 0 ? codeCards : [])
   ]
   return (
     <div className="grid grid-cols-1 gap-2">
       {sections.length === 0 && (
         <div className="pb-2 text-center text-[12px] text-ink-600">
-          Open a section to unlock the code games — the arcade is always open. 🎮
+          {tr('Open a section to unlock the code games — the arcade is always open. 🎮')}
         </div>
       )}
       {cards.map((c) => (
@@ -87,7 +88,7 @@ function GameShell({ title, onBack, children }: { title: string; onBack: () => v
     <div>
       <div className="mb-3 flex items-center gap-2">
         <button onClick={onBack} className="no-drag text-[12px] text-ink-600 hover:text-white">
-          ← games
+          {tr('← games')}
         </button>
         <span className="text-[13px] font-semibold text-white">{title}</span>
       </div>
@@ -119,18 +120,18 @@ function WinCard({
         <div className="mt-1 text-[12.5px] text-ink-500">
           ⏱ {(time / 1000).toFixed(1)}s
           {newBest ? (
-            <span className="ml-1 font-bold text-glass-accent2">new best! 🏁</span>
+            <span className="ml-1 font-bold text-glass-accent2">{tr('new best! 🏁')}</span>
           ) : best !== undefined ? (
-            <span className="ml-1">· best {(best / 1000).toFixed(1)}s</span>
+            <span className="ml-1">{tr('· best')} {(best / 1000).toFixed(1)}s</span>
           ) : null}
         </div>
       )}
       <div className="mt-4 flex justify-center gap-2">
         <button onClick={onAgain} className="no-drag rounded-lg bg-glass-accent px-4 py-2 text-[13px] font-semibold text-ink-950 hover:brightness-110">
-          Play again
+          {tr('Play again')}
         </button>
         <button onClick={onBack} className="no-drag rounded-lg border border-ink-700 px-4 py-2 text-[13px] hover:border-ink-600">
-          Back
+          {tr('Back')}
         </button>
       </div>
     </motion.div>
@@ -158,14 +159,14 @@ function OrderFlow({ sections, onBack }: { sections: WalkthroughSection[]; onBac
 
   if (!value)
     return (
-      <GameShell title="Order the Flow" onBack={onBack}>
-        <div className="py-8 text-center text-[13px] text-ink-600">No traceable value flows in the loaded sections yet. Try another game.</div>
+      <GameShell title={tr('Order the Flow')} onBack={onBack}>
+        <div className="py-8 text-center text-[13px] text-ink-600">{tr('No traceable value flows in the loaded sections yet. Try another game.')}</div>
       </GameShell>
     )
 
   if (won)
     return (
-      <GameShell title="Order the Flow" onBack={onBack}>
+      <GameShell title={tr('Order the Flow')} onBack={onBack}>
         <WinCard reward={won} onAgain={() => { setRound((r) => r + 1); setPlaced([]); setWon(0) }} onBack={onBack} />
       </GameShell>
     )
@@ -190,11 +191,11 @@ function OrderFlow({ sections, onBack }: { sections: WalkthroughSection[]; onBac
   }
 
   return (
-    <GameShell title="Order the Flow" onBack={onBack}>
+    <GameShell title={tr('Order the Flow')} onBack={onBack}>
       <p className="mb-1 text-[13px] text-gray-200">
-        Click the steps of <code className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-glass-accent2">{value.name}</code> in the order they run.
+        {tr('Click the steps of')} <code className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-glass-accent2">{value.name}</code> {tr('in the order they run.')}
       </p>
-      <p className="mb-3 text-[11px] text-ink-600">{placed.length}/{value.steps.length} placed</p>
+      <p className="mb-3 text-[11px] text-ink-600">{placed.length}/{value.steps.length} {tr('placed')}</p>
       <div className="space-y-2">
         {display.map((stepIdx) => {
           const s = value.steps[stepIdx]
@@ -251,14 +252,14 @@ function MatchUp({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
 
   if (pairs.length < 3)
     return (
-      <GameShell title="Match Up" onBack={onBack}>
-        <div className="py-8 text-center text-[13px] text-ink-600">Not enough symbols in the loaded sections yet.</div>
+      <GameShell title={tr('Match Up')} onBack={onBack}>
+        <div className="py-8 text-center text-[13px] text-ink-600">{tr('Not enough symbols in the loaded sections yet.')}</div>
       </GameShell>
     )
 
   if (won)
     return (
-      <GameShell title="Match Up" onBack={onBack}>
+      <GameShell title={tr('Match Up')} onBack={onBack}>
         <WinCard reward={won} onAgain={() => { setRound((r) => r + 1); setMatched(new Set()); setSel(null); setWon(0) }} onBack={onBack} />
       </GameShell>
     )
@@ -285,8 +286,8 @@ function MatchUp({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
   }
 
   return (
-    <GameShell title="Match Up" onBack={onBack}>
-      <p className="mb-3 text-[12px] text-ink-600">Tap a symbol, then tap what it does. {matched.size}/{pairs.length} matched</p>
+    <GameShell title={tr('Match Up')} onBack={onBack}>
+      <p className="mb-3 text-[12px] text-ink-600">{tr('Tap a symbol, then tap what it does.')} {matched.size}/{pairs.length} {tr('matched')}</p>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           {pairs.map((p, i) => {
@@ -337,7 +338,7 @@ function MatchUp({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
 
 function FillBlank({ sections, onBack }: { sections: WalkthroughSection[]; onBack: () => void }) {
   const repoPath = useStore((s) => s.repoPath)
-  const ref = useStore((s) => s.feature)
+  const ref = useStore((s) => s.diff?.featureSha || s.feature)
   const award = useGame((s) => s.award)
   const breakCombo = useGame((s) => s.breakCombo)
   const sfxOn = useGame((s) => s.sfxOn)
@@ -363,14 +364,14 @@ function FillBlank({ sections, onBack }: { sections: WalkthroughSection[]; onBac
 
   if (!target)
     return (
-      <GameShell title="Fill the Blank" onBack={onBack}>
-        <div className="py-8 text-center text-[13px] text-ink-600">No symbols available in the loaded sections yet.</div>
+      <GameShell title={tr('Fill the Blank')} onBack={onBack}>
+        <div className="py-8 text-center text-[13px] text-ink-600">{tr('No symbols available in the loaded sections yet.')}</div>
       </GameShell>
     )
 
   if (won)
     return (
-      <GameShell title="Fill the Blank" onBack={onBack}>
+      <GameShell title={tr('Fill the Blank')} onBack={onBack}>
         <WinCard reward={won} onAgain={() => { setRound((r) => r + 1); setWon(0) }} onBack={onBack} />
       </GameShell>
     )
@@ -396,13 +397,13 @@ function FillBlank({ sections, onBack }: { sections: WalkthroughSection[]; onBac
   }
 
   return (
-    <GameShell title="Fill the Blank" onBack={onBack}>
+    <GameShell title={tr('Fill the Blank')} onBack={onBack}>
       <p className="mb-1 text-[12px] text-ink-600">
-        Hint ({target.kind}): {target.gist}
+        {tr('Hint (')}{target.kind}): {target.gist}
       </p>
       <div className="mb-3 font-mono text-[10.5px] text-ink-600">{target.file}:{target.line}</div>
       {lines === null ? (
-        <div className="py-3 text-[12px] text-ink-600">loading code…</div>
+        <div className="py-3 text-[12px] text-ink-600">{tr('loading code…')}</div>
       ) : (
         <pre className="mb-3 overflow-x-auto rounded-lg border border-ink-700 bg-ink-950 p-3 font-mono text-[13px] text-gray-200">
           {reveal ? raw : blanked}
@@ -413,18 +414,18 @@ function FillBlank({ sections, onBack }: { sections: WalkthroughSection[]; onBac
           value={guess}
           onChange={(e) => { setGuess(e.target.value); setStatus('idle') }}
           onKeyDown={(e) => e.key === 'Enter' && submit(e)}
-          placeholder="type the missing identifier…"
+          placeholder={tr('type the missing identifier…')}
           autoFocus
           className={cn('input no-drag flex-1 font-mono', status === 'wrong' && 'border-glass-del')}
         />
         <button onClick={submit} className="no-drag rounded-lg bg-glass-accent px-4 text-[13px] font-semibold text-ink-950 hover:brightness-110">
-          Check
+          {tr('Check')}
         </button>
       </div>
       <div className="mt-2 flex items-center gap-3 text-[11px]">
-        {status === 'wrong' && <span className="text-glass-del">Not it — try again</span>}
+        {status === 'wrong' && <span className="text-glass-del">{tr('Not it — try again')}</span>}
         <button onClick={() => setReveal((r) => !r)} className="no-drag ml-auto text-ink-600 hover:text-white">
-          {reveal ? 'hide' : 'peek (no coins)'}
+          {reveal ? 'hide' : tr('peek (no coins)')}
         </button>
       </div>
     </GameShell>
@@ -439,16 +440,16 @@ function FillBlank({ sections, onBack }: { sections: WalkthroughSection[]; onBac
  * mutated line + a human description, or null if nothing safe to change. */
 function mutateLine(line: string): { line: string; note: string } | null {
   const swaps: { re: RegExp; to: string; note: string }[] = [
-    { re: /===/, to: '!==', note: 'flipped an equality check' },
-    { re: /!==/, to: '===', note: 'flipped an equality check' },
-    { re: />=/, to: '>', note: 'loosened a boundary (>=→>)' },
-    { re: /<=/, to: '<', note: 'loosened a boundary (<=→<)' },
-    { re: /&&/, to: '||', note: 'swapped && for ||' },
-    { re: /\|\|/, to: '&&', note: 'swapped || for &&' },
-    { re: /\btrue\b/, to: 'false', note: 'flipped a boolean' },
-    { re: /\bfalse\b/, to: 'true', note: 'flipped a boolean' },
-    { re: / \+ /, to: ' - ', note: 'changed + to -' },
-    { re: / - /, to: ' + ', note: 'changed - to +' }
+    { re: /===/, to: '!==', note: tr('flipped an equality check') },
+    { re: /!==/, to: '===', note: tr('flipped an equality check') },
+    { re: />=/, to: '>', note: tr('loosened a boundary (>=→>)') },
+    { re: /<=/, to: '<', note: tr('loosened a boundary (<=→<)') },
+    { re: /&&/, to: '||', note: tr('swapped && for ||') },
+    { re: /\|\|/, to: '&&', note: tr('swapped || for &&') },
+    { re: /\btrue\b/, to: 'false', note: tr('flipped a boolean') },
+    { re: /\bfalse\b/, to: 'true', note: tr('flipped a boolean') },
+    { re: / \+ /, to: ' - ', note: tr('changed + to -') },
+    { re: / - /, to: ' + ', note: tr('changed - to +') }
   ]
   const options: { line: string; note: string }[] = []
   for (const s of swaps) if (s.re.test(line)) options.push({ line: line.replace(s.re, s.to), note: s.note })
@@ -456,7 +457,7 @@ function mutateLine(line: string): { line: string; note: string } | null {
   if (num) {
     const n = parseInt(num[1], 10)
     const nn = Math.max(0, n + (Math.random() < 0.5 ? 1 : -1))
-    if (nn !== n) options.push({ line: line.replace(num[0], String(nn)), note: 'introduced an off-by-one' })
+    if (nn !== n) options.push({ line: line.replace(num[0], String(nn)), note: tr('introduced an off-by-one') })
   }
   const valid = options.filter((o) => o.line !== line)
   return valid.length ? valid[Math.floor(Math.random() * valid.length)] : null
@@ -474,7 +475,7 @@ interface BugPuzzle {
 
 function BugHunt({ sections, onBack }: { sections: WalkthroughSection[]; onBack: () => void }) {
   const repoPath = useStore((s) => s.repoPath)
-  const ref = useStore((s) => s.feature)
+  const ref = useStore((s) => s.diff?.featureSha || s.feature)
   const award = useGame((s) => s.award)
   const breakCombo = useGame((s) => s.breakCombo)
   const unlock = useGame((s) => s.unlock)
@@ -538,16 +539,16 @@ function BugHunt({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
 
   if (puzzle === 'none')
     return (
-      <GameShell title="Bug Hunt" onBack={onBack}>
+      <GameShell title={tr('Bug Hunt')} onBack={onBack}>
         <div className="py-8 text-center text-[13px] text-ink-600">
-          Not enough mutatable code in the loaded sections yet. Open more sections and come back. 🐛
+          {tr('Not enough mutatable code in the loaded sections yet. Open more sections and come back. 🐛')}
         </div>
       </GameShell>
     )
 
   if (won)
     return (
-      <GameShell title="Bug Hunt" onBack={onBack}>
+      <GameShell title={tr('Bug Hunt')} onBack={onBack}>
         <WinCard reward={won} time={result?.time} best={result?.best} newBest={result?.newBest} onAgain={() => { setRound((r) => r + 1); setWon(0) }} onBack={onBack} />
       </GameShell>
     )
@@ -561,7 +562,7 @@ function BugHunt({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
       const got = award(clean ? 34 : 22, {
         x: e.clientX,
         y: e.clientY,
-        reason: clean ? 'flawless catch! 🎯' : 'bug found!',
+        reason: clean ? tr('flawless catch! 🎯') : tr('bug found!'),
         sound: 'jackpot',
         confetti: true
       })
@@ -579,16 +580,16 @@ function BugHunt({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
   }
 
   return (
-    <GameShell title="Bug Hunt" onBack={onBack}>
+    <GameShell title={tr('Bug Hunt')} onBack={onBack}>
       {puzzle === null ? (
-        <div className="py-8 text-center text-[12px] text-ink-600">planting a bug…</div>
+        <div className="py-8 text-center text-[12px] text-ink-600">{tr('planting a bug…')}</div>
       ) : (
         <>
           <p className="mb-1 text-[13px] text-gray-200">
-            One line below was subtly <span className="font-semibold text-glass-del">tampered with</span>. Click the bug.
+            {tr('One line below was subtly')} <span className="font-semibold text-glass-del">{tr('tampered with')}</span>{tr('. Click the bug.')}
           </p>
           <p className="mb-3 truncate text-[11px] text-ink-600">
-            Should: {puzzle.gist} · <span className="font-mono">{puzzle.file.split('/').pop()}</span>
+            {tr('Should:')} {puzzle.gist} · <span className="font-mono">{puzzle.file.split('/').pop()}</span>
           </p>
           <div className="overflow-hidden rounded-lg border border-ink-700 bg-ink-950 font-mono text-[12.5px]">
             {puzzle.lines.map((l, i) => {
@@ -608,11 +609,11 @@ function BugHunt({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
                       {puzzle.startLine + i}
                     </span>
                     <span className="whitespace-pre-wrap text-gray-200">{l || ' '}</span>
-                    {isWrong && !isBad && <span className="ml-auto whitespace-nowrap text-[10px] text-glass-warm">looks fine ✓</span>}
+                    {isWrong && !isBad && <span className="ml-auto whitespace-nowrap text-[10px] text-glass-warm">{tr('looks fine ✓')}</span>}
                   </button>
                   {isBad && (
                     <div className="flex items-start gap-3 border-t border-glass-add/30 bg-glass-add/10 px-3 py-0.5">
-                      <span className="select-none text-glass-add/70" style={{ minWidth: 30 }}>real</span>
+                      <span className="select-none text-glass-add/70" style={{ minWidth: 30 }}>{tr('real')}</span>
                       <span className="whitespace-pre-wrap text-glass-add">{puzzle.original[i] || ' '}</span>
                     </div>
                   )}
@@ -620,7 +621,7 @@ function BugHunt({ sections, onBack }: { sections: WalkthroughSection[]; onBack:
               )
             })}
           </div>
-          {solved && <p className="mt-3 text-center text-[12.5px] text-glass-add">🎯 Caught it — the fake {puzzle.note}.</p>}
+          {solved && <p className="mt-3 text-center text-[12.5px] text-glass-add">{tr('🎯 Caught it — the fake')} {puzzle.note}.</p>}
         </>
       )}
     </GameShell>
@@ -636,7 +637,7 @@ const KIND_CLR: Record<string, string> = { added: 'text-glass-add', modified: 't
 
 function PredictDiff({ sections, onBack }: { sections: WalkthroughSection[]; onBack: () => void }) {
   const repoPath = useStore((s) => s.repoPath)
-  const ref = useStore((s) => s.feature)
+  const ref = useStore((s) => s.diff?.featureSha || s.feature)
   const award = useGame((s) => s.award)
   const breakCombo = useGame((s) => s.breakCombo)
   const recordTime = useGame((s) => s.recordTime)
@@ -670,21 +671,21 @@ function PredictDiff({ sections, onBack }: { sections: WalkthroughSection[]; onB
           setLines(all.slice(target.startLine - 1, Math.min(target.endLine, target.startLine + 9)))
           startRef.current = performance.now()
         })
-        .catch(() => setLines(['(could not load code)']))
+        .catch(() => setLines([tr('(could not load code)')]))
   }, [target, repoPath, ref])
 
   if (chunks.length < 4 || allGists.length < 4)
     return (
-      <GameShell title="Predict the Diff" onBack={onBack}>
+      <GameShell title={tr('Predict the Diff')} onBack={onBack}>
         <div className="py-8 text-center text-[13px] text-ink-600">
-          Open a few more sections first — this needs several code blocks to choose between. 🔮
+          {tr('Open a few more sections first — this needs several code blocks to choose between. 🔮')}
         </div>
       </GameShell>
     )
 
   if (won)
     return (
-      <GameShell title="Predict the Diff" onBack={onBack}>
+      <GameShell title={tr('Predict the Diff')} onBack={onBack}>
         <WinCard reward={won} time={result?.time} best={result?.best} newBest={result?.newBest} onAgain={() => { setRound((r) => r + 1); setWon(0) }} onBack={onBack} />
       </GameShell>
     )
@@ -693,7 +694,7 @@ function PredictDiff({ sections, onBack }: { sections: WalkthroughSection[]; onB
     if (picked !== null || !target) return
     setPicked(i)
     if (options[i] === target.gist) {
-      const got = award(26, { x: e.clientX, y: e.clientY, reason: 'predicted! 🔮', sound: 'jackpot', confetti: true })
+      const got = award(26, { x: e.clientX, y: e.clientY, reason: tr('predicted! 🔮'), sound: 'jackpot', confetti: true })
       const time = performance.now() - startRef.current
       const prevBest = useGame.getState().bestTimes['predict']
       const isBest = recordTime('predict', time)
@@ -708,20 +709,20 @@ function PredictDiff({ sections, onBack }: { sections: WalkthroughSection[]; onB
   const wrongPick = picked !== null && !!target && options[picked] !== target.gist
 
   return (
-    <GameShell title="Predict the Diff" onBack={onBack}>
+    <GameShell title={tr('Predict the Diff')} onBack={onBack}>
       <p className="mb-1 text-[13px] text-gray-200">
-        Read the changed block — <span className="font-semibold">what does it do?</span>
+        {tr('Read the changed block —')} <span className="font-semibold">{tr('what does it do?')}</span>
       </p>
       {target && (
         <div className="mb-2 flex items-center gap-2 text-[10.5px]">
           <span className={cn('font-bold uppercase tracking-wide', KIND_CLR[target.changeKind] ?? 'text-ink-600')}>
-            {KIND_LABEL[target.changeKind] ?? 'CHANGED'}
+            {tr(KIND_LABEL[target.changeKind] ?? 'CHANGED')}
           </span>
           <span className="font-mono text-ink-600">{target.file.split('/').pop()}:{target.startLine}</span>
         </div>
       )}
       {lines === null ? (
-        <div className="py-3 text-[12px] text-ink-600">loading code…</div>
+        <div className="py-3 text-[12px] text-ink-600">{tr('loading code…')}</div>
       ) : (
         <pre className="mb-3 max-h-[210px] overflow-auto rounded-lg border border-ink-700 bg-ink-950 p-3 font-mono text-[12px] leading-relaxed text-gray-200">
           {lines.join('\n')}
@@ -758,7 +759,7 @@ function PredictDiff({ sections, onBack }: { sections: WalkthroughSection[]; onB
             onClick={() => setRound((r) => r + 1)}
             className="no-drag rounded-lg bg-glass-accent px-4 py-1.5 text-[12.5px] font-semibold text-ink-950 hover:brightness-110"
           >
-            Next →
+            {tr('Next →')}
           </button>
         </div>
       )}

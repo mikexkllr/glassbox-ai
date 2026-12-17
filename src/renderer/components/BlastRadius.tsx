@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../store'
@@ -61,12 +62,12 @@ export default function BlastRadius({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center justify-between border-b border-ink-800 px-5 py-3">
           <div>
-            <h2 className="text-[17px] font-bold text-white">🗺️ Blast radius</h2>
-            <p className="text-[11px] text-ink-600">size = lines changed · click a node to warp there</p>
+            <h2 className="text-[17px] font-bold text-white">{tr('🗺️ Blast radius')}</h2>
+            <p className="text-[11px] text-ink-600">{tr('size = lines changed · click a node to warp there')}</p>
           </div>
           <div className="flex items-center gap-3">
             <span className="rounded-full border border-glass-accent2/40 bg-glass-accent2/10 px-3 py-1 text-[12px] font-bold text-glass-accent2">
-              {data.mappedCount} / {data.total} mapped
+              {data.mappedCount} / {data.total} {tr('mapped')}
             </span>
             <button onClick={onClose} className="no-drag text-ink-600 hover:text-white">
               ✕
@@ -82,7 +83,7 @@ export default function BlastRadius({ onClose }: { onClose: () => void }) {
               <button
                 key={f.path}
                 onClick={() => warp(f.section)}
-                title={`${f.path} · ${f.churn} lines changed · ${f.mapped ? 'mapped' : 'unread'}`}
+                title={`${f.path} · ${tr('{0} lines changed', f.churn)} · ${f.mapped ? tr('mapped') : tr('unread')}`}
                 disabled={f.section === undefined}
                 className={cn('no-drag flex flex-col items-center gap-1', f.section === undefined && 'cursor-default')}
                 style={{ width: Math.max(d, 72) }}
@@ -110,9 +111,9 @@ export default function BlastRadius({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-4 border-t border-ink-800 px-5 py-2.5 text-[11px] text-ink-600">
-          <Legend cls="border-glass-accent2 bg-glass-accent2/15" label="mapped — you get it" />
-          <Legend cls="border-ink-700 bg-ink-800/60" label="fogged — unread" />
-          <Legend cls="border-glass-del bg-glass-del/10" label="big + unread = risk" />
+          <Legend cls="border-glass-accent2 bg-glass-accent2/15" label={tr('mapped — you get it')} />
+          <Legend cls="border-ink-700 bg-ink-800/60" label={tr('fogged — unread')} />
+          <Legend cls="border-glass-del bg-glass-del/10" label={tr('big + unread = risk')} />
         </div>
       </motion.div>
     </div>

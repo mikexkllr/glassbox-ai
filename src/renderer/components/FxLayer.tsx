@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useGame, type Fx } from '../game/store'
@@ -170,7 +171,7 @@ function FxItem({ fx, glyph, colors, done }: { fx: Fx; glyph: string; colors: st
         <div className="text-[40px] font-black italic text-glass-warm" style={{ textShadow: '0 0 20px rgba(255,184,107,0.6)' }}>
           {fx.amount}x
         </div>
-        <div className="text-[13px] font-bold uppercase tracking-widest text-glass-warm/80">combo {fx.text}</div>
+        <div className="text-[13px] font-bold uppercase tracking-widest text-glass-warm/80">{tr('combo')} {fx.text}</div>
       </motion.div>
     )
   }
@@ -186,8 +187,8 @@ function FxItem({ fx, glyph, colors, done }: { fx: Fx; glyph: string; colors: st
         onAnimationComplete={done}
       >
         <div className="rounded-2xl border-2 border-glass-accent2 bg-ink-900/90 px-8 py-5 text-center shadow-2xl">
-          <div className="text-[12px] font-bold uppercase tracking-[0.3em] text-glass-accent2">level up</div>
-          <div className="text-[52px] font-black text-white">LVL {fx.amount}</div>
+          <div className="text-[12px] font-bold uppercase tracking-[0.3em] text-glass-accent2">{tr('level up')}</div>
+          <div className="text-[52px] font-black text-white">{tr('LVL')} {fx.amount}</div>
         </div>
       </motion.div>
     )

@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useGame } from '../game/store'
@@ -59,7 +60,7 @@ export default function GoldenBug() {
     const g = useGame.getState()
     const base = bug.mega ? 150 : 40 + Math.floor(Math.random() * 31)
     g.award(base, {
-      reason: bug.mega ? 'MEGA BUG!! 🐞👑' : 'golden bug! 🐞',
+      reason: bug.mega ? tr('MEGA BUG!! 🐞👑') : tr('golden bug! 🐞'),
       sound: bug.mega ? 'jackpot' : 'chest',
       confetti: bug.mega,
       x: e.clientX,
@@ -82,7 +83,7 @@ export default function GoldenBug() {
           transition={{ duration: WALK_MS / 1000, ease: 'linear' }}
           className="no-drag fixed z-[140] cursor-pointer select-none"
           style={{ top: `${bug.topPct}%`, left: 0 }}
-          title="Catch it!"
+          title={tr('Catch it!')}
         >
           <motion.span
             animate={{ y: [0, -7, 0, -4, 0], rotate: bug.fromLeft ? [8, -8, 8] : [-8, 8, -8] }}

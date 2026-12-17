@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { WalkChunk, InlineExplanation } from '@shared/types'
@@ -28,7 +29,7 @@ export default function LessonMode({
   onClose: () => void
 }) {
   const repoPath = useStore((s) => s.repoPath)
-  const ref = useStore((s) => s.feature)
+  const ref = useStore((s) => s.diff?.featureSha || s.feature)
   const depth = useStore((s) => s.depth)
   const rewardOnce = useGame((s) => s.rewardOnce)
 
@@ -42,7 +43,7 @@ export default function LessonMode({
 
   const steps = useMemo<Step[]>(() => {
     const out: Step[] = []
-    out.push({ kind: 'What changed', title: chunk.title, body: chunk.gist })
+    out.push({ kind: tr('What changed'), title: chunk.title, body: chunk.gist })
     for (const e of explanations
       .filter((e) => e.file === chunk.file && e.line >= chunk.startLine && e.line <= chunk.endLine)
       .sort((a, b) => a.line - b.line)) {
@@ -54,12 +55,12 @@ export default function LessonMode({
         symbol: e.symbol
       })
     }
-    out.push({ kind: 'What it does', title: 'The behaviour', body: chunk.story.what })
-    out.push({ kind: 'How it fits', title: 'The bigger picture', body: chunk.story.fits })
+    out.push({ kind: tr('What it does'), title: tr('The behaviour'), body: chunk.story.what })
+    out.push({ kind: tr('How it fits'), title: tr('The bigger picture'), body: chunk.story.fits })
     if (chunk.story.calledBy && chunk.story.calledBy.toLowerCase() !== 'n/a')
-      out.push({ kind: 'Call sites', title: 'Who uses it', body: chunk.story.calledBy })
-    if (chunk.story.gotcha) out.push({ kind: '⚠ Gotcha', title: 'Watch out', body: chunk.story.gotcha })
-    out.push({ kind: 'Done', title: 'You got this block 🎉', body: 'You understood this change line by line. On to the next!' })
+      out.push({ kind: tr('Call sites'), title: tr('Who uses it'), body: chunk.story.calledBy })
+    if (chunk.story.gotcha) out.push({ kind: tr('⚠ Gotcha'), title: tr('Watch out'), body: chunk.story.gotcha })
+    out.push({ kind: tr('Done'), title: tr('You got this block 🎉'), body: tr('You understood this change line by line. On to the next!') })
     return out
   }, [chunk, explanations, depth])
 
@@ -69,7 +70,7 @@ export default function LessonMode({
   // drip a coin for each newly-reached step; bonus on finish.
   useEffect(() => {
     rewardOnce(`lesson:${chunk.file}:${chunk.id}:${i}`, 2, { sound: 'tick' })
-    if (i === steps.length - 1) rewardOnce(`lessondone:${chunk.file}:${chunk.id}`, 12, { reason: 'lesson clear!', sound: 'levelup', confetti: true })
+    if (i === steps.length - 1) rewardOnce(`lessondone:${chunk.file}:${chunk.id}`, 12, { reason: tr('lesson clear!'), sound: 'levelup', confetti: true })
   }, [i])
 
   const next = () => (isLast ? onClose() : setI((x) => Math.min(steps.length - 1, x + 1)))
@@ -138,7 +139,7 @@ export default function LessonMode({
             disabled={i === 0}
             className="no-drag rounded-lg px-4 py-2 text-[13px] text-ink-600 hover:text-white disabled:opacity-30"
           >
-            ← Back
+            {tr('← Back')}
           </button>
           <span className="text-[11px] text-ink-600">
             {i + 1} / {steps.length}
@@ -147,7 +148,7 @@ export default function LessonMode({
             onClick={next}
             className="no-drag rounded-lg bg-glass-accent px-5 py-2 text-[14px] font-semibold text-ink-950 hover:brightness-110"
           >
-            {isLast ? 'Finish 🎉' : 'Next →'}
+            {isLast ? tr('Finish 🎉') : tr('Next →')}
           </button>
         </div>
       </motion.div>

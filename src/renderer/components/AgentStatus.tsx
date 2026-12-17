@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 import { useStore } from '../store'
 
 const ICON: Record<string, string> = { read_file: '📄', grep: '🔎', glob: '🗂️', ls: '📁', diff: '±' }
@@ -14,7 +15,7 @@ export default function AgentStatus({ scope }: { scope: string }) {
       <div className="rounded-lg border border-ink-700 bg-ink-900/60 p-3">
         <div className="flex items-center gap-2 text-[13px] text-glass-accent">
           <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-glass-accent/30 border-t-glass-accent" />
-          {live.status || 'Investigating…'}
+          {live.status || tr('Investigating…')}
         </div>
         {recent.length > 0 && (
           <ul className="mt-2 space-y-0.5 font-mono text-[10.5px] text-ink-600">
