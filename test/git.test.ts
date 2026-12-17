@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { computeDiff, showFile } from '../src/main/git/diff'
+import { computeDiff, listBranches, showFile } from '../src/main/git/diff'
 
 const root = mkdtempSync(join(tmpdir(), 'glassbox-git-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -56,5 +56,22 @@ describe('a change is read the same way in every repository', () => {
     git(dir, 'config', '--unset', key)
     expect(found).toEqual(paths)
     expect(diff.totalAdditions).toBe(3)
+  })
+})
+
+describe('the branch a course starts from', () => {
+  it("is the project's default branch, whatever it is called", async () => {
+    const upstream = repo('upstream', 'production')
+    commit(upstream, { 'a.ts': '1\n' })
+    git(upstream, 'checkout', '-qb', 'colleague/wip')
+    commit(upstream, { 'b.ts': '2\n' })
+    git(upstream, 'checkout', '-q', 'production')
+    git(root, 'clone', '-q', upstream, 'clone')
+    const clone = join(root, 'clone')
+    expect((await listBranches(clone, false)).defaultBase).toBe('production')
+
+    git(clone, 'checkout', '-q', 'colleague/wip')
+    git(clone, 'branch', '-qD', 'production')
+    expect((await listBranches(clone, false)).defaultBase).toBe('origin/production')
   })
 })

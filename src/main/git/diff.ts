@@ -104,6 +104,7 @@ const REF_FORMAT = [
   '%(committerdate:unix)',
   '%(HEAD)',
   '%(upstream:short)',
+  '%(symref)',
   '%(contents:subject)'
 ].join(REF_SEP)
 
@@ -148,12 +149,15 @@ export async function listBranches(repoPath: string, doFetch = true): Promise<Br
   const locals: BranchInfo[] = []
   const remotes: BranchInfo[] = []
   let current = ''
+  /** What the project itself calls its default branch, e.g. `origin/production`. */
+  let remoteDefault = ''
 
   for (const line of raw.split('\n')) {
     if (!line.trim()) continue
-    const [refname, sha, committed, head, upstream, ...subjectParts] = line.split(REF_SEP)
+    const [refname, sha, committed, head, upstream, symref, ...subjectParts] = line.split(REF_SEP)
     // `origin/HEAD` is a symref alias for the remote's default branch, not a
     // branch of its own — listing it would duplicate e.g. `origin/main`.
+    if (refname === 'refs/remotes/origin/HEAD') remoteDefault = symref.replace('refs/remotes/', '')
     if (!refname || refname.endsWith('/HEAD')) continue
 
     const isLocal = refname.startsWith('refs/heads/')
@@ -216,9 +220,10 @@ export async function listBranches(repoPath: string, doFetch = true): Promise<Br
   ]
 
   const names = branches.map((b) => b.name)
-  // Prefer main/master/develop as the default base.
+  // Prefer main/master/develop as the default base, then whatever the remote
+  // says — the latest branch of some colleague is nobody's starting point.
   const defaultBase =
-    ['main', 'master', 'develop', 'trunk'].find((b) => names.includes(b)) ??
+    ['main', 'master', 'develop', 'trunk', remoteDefault.replace('origin/', ''), remoteDefault].find((b) => names.includes(b)) ??
     names.find((b) => b !== current) ??
     current
 
