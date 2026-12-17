@@ -16,7 +16,7 @@ export default function WhyThis({ context }: { context: string }) {
   const [trail, setTrail] = useState<TrailEntry[]>([])
 
   const ask = async () => {
-    if (!diff || !q.trim()) return
+    if (!diff || !q.trim() || busy) return
     setBusy(true)
     setAnswer(null)
     try {
