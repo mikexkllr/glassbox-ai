@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayStr, useGame } from '../src/renderer/game/store'
 
 describe('streak days', () => {
@@ -6,6 +6,32 @@ describe('streak days', () => {
     // Local wall-clock times, so this holds in whatever timezone CI runs in.
     expect(todayStr(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05')
     expect(todayStr(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
+  })
+})
+
+describe('the streak', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+  const on = (day: number, streak: number, lastActiveDay: string) => {
+    vi.setSystemTime(new Date(2026, 0, day, 20))
+    useGame.setState({ streak, lastActiveDay })
+  }
+  const finish = () => useGame.getState().completeLesson({ xp: 10, coins: 10 })
+
+  it('grows once a day and starts over after a missed one', () => {
+    on(6, 5, '2026-01-05')
+    expect(finish()).toMatchObject({ streak: 6, extended: true })
+    expect(finish()).toMatchObject({ streak: 6, extended: false })
+    on(9, 6, '2026-01-06')
+    expect(finish()).toMatchObject({ streak: 1, extended: true })
+  })
+
+  it('survives a flight west, where it is still yesterday', () => {
+    on(5, 5, '2026-01-06')
+    expect(useGame.getState().streakSafeToday()).toBe(true)
+    expect(finish()).toMatchObject({ streak: 5, extended: false })
+    on(7, 5, useGame.getState().lastActiveDay)
+    expect(finish()).toMatchObject({ streak: 6, extended: true })
   })
 })
 

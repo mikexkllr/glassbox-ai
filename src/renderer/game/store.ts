@@ -196,6 +196,11 @@ function dayDiff(a: string, b: string): number {
   if (isNaN(da) || isNaN(db)) return 99
   return Math.round((db - da) / 86_400_000)
 }
+/** Days since a streak day. After a flight west the last one can be "tomorrow": that's still today's. */
+function daysSince(day: string): number {
+  const gap = dayDiff(day, todayStr())
+  return gap === -1 ? 0 : gap
+}
 
 let fxId = 1
 
@@ -565,12 +570,12 @@ export const useGame = create<GameState>((set, get) => {
       return s.dailyXpDay === todayStr() ? s.dailyXp : 0
     },
 
-    streakSafeToday: () => get().lastActiveDay === todayStr() && get().streak > 0,
+    streakSafeToday: () => daysSince(get().lastActiveDay) === 0 && get().streak > 0,
 
     completeLesson: ({ xp, coins }) => {
       const s = get()
       const today = todayStr()
-      const gap = s.lastActiveDay ? dayDiff(s.lastActiveDay, today) : 99
+      const gap = daysSince(s.lastActiveDay)
       const extended = gap !== 0 || s.streak === 0
       const streak = gap === 0 ? Math.max(1, s.streak) : gap === 1 ? s.streak + 1 : 1
       const before = s.xpToday()
@@ -581,7 +586,7 @@ export const useGame = create<GameState>((set, get) => {
         lifetimeCoins: s.lifetimeCoins + coins,
         streak,
         bestStreak: Math.max(s.bestStreak, streak),
-        lastActiveDay: today,
+        lastActiveDay: gap === 0 ? s.lastActiveDay : today,
         dailyXp: before + xp,
         dailyXpDay: today
       })
