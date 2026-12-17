@@ -204,6 +204,12 @@ export const useStore = create<State>((set, get) => {
     }
   }
 
+  // The branch picker says so itself when its own fetch failed.
+  const mentionLocalOnly = (diff: DiffSummary) => {
+    if (!diff.localOnly || get().fetchError) return
+    get().addToast(say("Couldn't reach origin, so this course uses the code already on your machine.", 'origin war nicht erreichbar — der Kurs nimmt den Stand, der schon auf deinem Rechner liegt.'))
+  }
+
   // Shared journey entry: restore any cached session for this exact diff/topic
   // and switch to the walkthrough screen.
   const enterJourney = async (diff: DiffSummary) => {
@@ -407,6 +413,7 @@ export const useStore = create<State>((set, get) => {
         set({ busyDiff: false, error: say(`No changes between ${base} and ${feature}.`, `Keine Unterschiede zwischen ${base} und ${feature}.`) })
         return
       }
+      mentionLocalOnly(diff)
       await enterJourney(diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'startWalkthrough' } })
@@ -425,6 +432,7 @@ export const useStore = create<State>((set, get) => {
     set({ busyDiff: true, error: null })
     try {
       const diff = await window.glassbox.computeTopicSnapshot(repoPath, topic, base)
+      mentionLocalOnly(diff)
       await enterJourney(diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'startTopicJourney' } })

@@ -33,16 +33,44 @@ function git(repoPath: string): SimpleGit {
  * touches remote-tracking refs — never the user's local branches or working
  * tree — so this can't clobber a dirty checkout. Best-effort: repos with no
  * remote, or no network, just fall back to whatever refs are already local.
+ *
+ * A remote can also take the call and never answer, so this ends after
+ * `FETCH.limit`. Callers for the same repo share one run.
  */
-async function fetchAll(g: SimpleGit): Promise<string | null> {
-  try {
-    await g.fetch(['--all', '--prune'])
-    return null
-  } catch (e) {
-    const message = (e as Error).message
-    console.warn(`[glassbox] git fetch failed, using local refs: ${message}`)
-    return message
-  }
+function fetchAll(repoPath: string): Promise<string | null> {
+  const running = fetching.get(repoPath)
+  if (running) return running
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), FETCH.limit)
+  const run = simpleGit({ baseDir: repoPath, abort: abort.signal })
+    .fetch(['--all', '--prune'])
+    .then(
+      () => null,
+      (e: Error) => {
+        const message = abort.signal.aborted ? `origin did not answer within ${Math.round(FETCH.limit / 1000)} s` : e.message
+        console.warn(`[glassbox] git fetch failed, using local refs: ${message}`)
+        return message
+      }
+    )
+    .finally(() => {
+      clearTimeout(timer)
+      fetching.delete(repoPath)
+    })
+  fetching.set(repoPath, run)
+  return run
+}
+const fetching = new Map<string, Promise<string | null>>()
+
+/** How long a fetch may run, and how much of that someone who pressed start waits for. */
+export const FETCH = { limit: 120_000, patience: 20_000 }
+
+/** For starting a course: true when it begins with what's on this machine, because origin was too slow or not there. */
+async function fetchOrMoveOn(repoPath: string): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined
+  const enough = new Promise<string>((resolve) => (timer = setTimeout(() => resolve('slow'), FETCH.patience)))
+  const error = await Promise.race([fetchAll(repoPath), enough])
+  clearTimeout(timer)
+  return error !== null
 }
 
 /**
@@ -142,7 +170,7 @@ async function aheadBehind(
  */
 export async function listBranches(repoPath: string, doFetch = true): Promise<BranchList> {
   const g = git(repoPath)
-  const fetchError = doFetch ? await fetchAll(g) : null
+  const fetchError = doFetch ? await fetchAll(repoPath) : null
 
   const raw = await g.raw(['for-each-ref', `--format=${REF_FORMAT}`, 'refs/heads', 'refs/remotes'])
 
@@ -299,7 +327,7 @@ export async function computeDiff(
   feature: string
 ): Promise<DiffSummary> {
   const g = git(repoPath)
-  await fetchAll(g)
+  const localOnly = await fetchOrMoveOn(repoPath)
 
   // Pin the exact endpoint commits so the cache key — and the diff itself —
   // reflect the real, freshest content, not a (possibly stale, un-pulled)
@@ -343,7 +371,8 @@ export async function computeDiff(
     mergeBase,
     files,
     totalAdditions: files.reduce((s, f) => s + f.additions, 0),
-    totalDeletions: files.reduce((s, f) => s + f.deletions, 0)
+    totalDeletions: files.reduce((s, f) => s + f.deletions, 0),
+    localOnly
   }
 }
 
@@ -364,7 +393,7 @@ export async function computeTopicSnapshot(
   branch?: string
 ): Promise<DiffSummary> {
   const g = git(repoPath)
-  await fetchAll(g)
+  const localOnly = await fetchOrMoveOn(repoPath)
 
   let ref = branch?.trim() || ''
   if (!ref) {
@@ -388,7 +417,8 @@ export async function computeTopicSnapshot(
     topic: topic.trim(),
     files: [],
     totalAdditions: 0,
-    totalDeletions: 0
+    totalDeletions: 0,
+    localOnly
   }
 }
 

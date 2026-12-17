@@ -116,6 +116,8 @@ export interface DiffSummary {
   files: DiffFile[]
   totalAdditions: number
   totalDeletions: number
+  /** origin could not be asked when this was computed; there may be newer commits. */
+  localOnly?: boolean
 }
 
 // ---------------------------------------------------------------------------

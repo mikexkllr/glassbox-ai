@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
+import { createServer, type AddressInfo, type Socket } from 'node:net'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
-import { computeDiff, listBranches, showFile } from '../src/main/git/diff'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { computeDiff, computeTopicSnapshot, FETCH, listBranches, showFile } from '../src/main/git/diff'
 
 const root = mkdtempSync(join(tmpdir(), 'glassbox-git-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -73,5 +74,38 @@ describe('the branch a course starts from', () => {
     git(clone, 'checkout', '-q', 'colleague/wip')
     git(clone, 'branch', '-qD', 'production')
     expect((await listBranches(clone, false)).defaultBase).toBe('origin/production')
+  })
+})
+
+describe('a remote that takes the call and never answers', () => {
+  const calls: Socket[] = []
+  const server = createServer((s) => void calls.push(s.on('error', () => {})))
+  const limits = { ...FETCH }
+  const dir = repo('silent')
+  commit(dir, { 'a.ts': '1\n' })
+  const head = git(dir, 'rev-parse', 'HEAD').trim()
+
+  beforeAll(async () => {
+    await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
+    git(dir, 'remote', 'add', 'origin', `git://127.0.0.1:${(server.address() as AddressInfo).port}/x.git`)
+    Object.assign(FETCH, { limit: 2500, patience: 300 })
+  })
+  afterAll(() => {
+    Object.assign(FETCH, limits)
+    calls.forEach((s) => s.destroy())
+    server.close()
+  })
+
+  it('does not keep a course from starting, nor the list of branches from settling', async () => {
+    const list = listBranches(dir)
+    expect(await computeTopicSnapshot(dir, 'How?', 'main')).toMatchObject({ featureSha: head, localOnly: true })
+    expect(await computeDiff(dir, 'main', 'main')).toMatchObject({ featureSha: head, localOnly: true })
+    expect(await list).toMatchObject({ fetched: false, fetchError: expect.stringContaining('did not answer') })
+    expect(calls).toHaveLength(1) // one fetch between the three of them
+  })
+
+  it('is asked again next time', async () => {
+    git(dir, 'remote', 'remove', 'origin')
+    expect(await computeTopicSnapshot(dir, 'How?', 'main')).toMatchObject({ localOnly: false })
   })
 })
