@@ -68,6 +68,7 @@ export default function SettingsModal() {
   const keyOptional = spec.group === 'local'
 
   const onProvider = (provider: Provider) => {
+    if (provider === draft.provider) return // keeps the model that is filled in
     setLoaded([])
     setTest(null)
     setDraft({ ...draft, provider, model: PROVIDERS[provider].models[0] ?? '' })
