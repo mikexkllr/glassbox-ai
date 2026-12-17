@@ -970,12 +970,16 @@ export interface SectionPlan {
 // Streaming agent events (main -> renderer)
 // ---------------------------------------------------------------------------
 
-export type AgentEvent =
+export type AgentEvent = (
   | { kind: 'status'; scope: string; message: string }
   | { kind: 'tool'; scope: string; entry: TrailEntry }
   | { kind: 'token'; scope: string; text: string }
   | { kind: 'done'; scope: string }
   | { kind: 'error'; scope: string; message: string }
+) & {
+  /** The course (see `sessionKeyOf`) the run belongs to: scopes like "sec-auth" repeat across courses. */
+  course?: string
+}
 
 // ---------------------------------------------------------------------------
 // Chat
@@ -1050,6 +1054,16 @@ export interface PersistedSession {
   /** Flags the reader raised during the Bug Hunt / review. */
   findings: UserFinding[]
   updatedAt: number
+}
+
+export function sessionKeyOf(diff: DiffSummary): string {
+  // Bind the cached walkthrough to the exact endpoint commits, not just the
+  // (movable) branch names — so moving or switching a branch yields a fresh
+  // walkthrough instead of re-serving a stale or cross-loaded one. Topic
+  // journeys additionally key on the question, so different questions about
+  // the same commit get their own walkthroughs.
+  const base = `${diff.repoPath}::${diff.base}::${diff.feature}::${diff.baseSha}::${diff.featureSha}`
+  return diff.mode === 'topic' ? `${base}::topic::${diff.topic ?? ''}` : base
 }
 
 /** A saved course, as listed on the start screen. */

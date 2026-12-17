@@ -14,6 +14,7 @@ function handle(channel: string, fn: (...args: any[]) => any): void {
     }
   })
 }
+import { sessionKeyOf } from '@shared/types'
 import type {
   AgentEvent,
   ChatMessage,
@@ -44,10 +45,11 @@ import {
 
 import { askTutor, cancelTutor } from './agent/tutor.js'
 
-function emitter(): (e: AgentEvent) => void {
+function emitter(diff: DiffSummary): (e: AgentEvent) => void {
+  const course = sessionKeyOf(diff)
   return (e) => {
     for (const w of BrowserWindow.getAllWindows()) {
-      if (!w.isDestroyed()) w.webContents.send('agent:event', e)
+      if (!w.isDestroyed()) w.webContents.send('agent:event', { ...e, course })
     }
   }
 }
@@ -95,32 +97,32 @@ export function registerIpc(): void {
     }
   })
 
-  handle('agent:overview', async (_e, diff: DiffSummary) => generateOverview(diff, emitter()))
+  handle('agent:overview', async (_e, diff: DiffSummary) => generateOverview(diff, emitter(diff)))
   handle('agent:section', async (_e, diff: DiffSummary, plan: SectionPlan) =>
-    generateSection(diff, plan, emitter())
+    generateSection(diff, plan, emitter(diff))
   )
   handle('agent:why', async (_e, diff: DiffSummary, question: string, context: string) =>
-    askWhy(diff, question, context, emitter())
+    askWhy(diff, question, context, emitter(diff))
   )
   handle('agent:deeper', async (_e, diff: DiffSummary, anchor: CodeAnchor, current: string) =>
-    explainDeeper(diff, anchor, current, emitter())
+    explainDeeper(diff, anchor, current, emitter(diff))
   )
   handle('agent:chat', async (_e, diff: DiffSummary, history: ChatMessage[], question: string, context?: string) =>
-    chat(diff, history, question, emitter(), context)
+    chat(diff, history, question, emitter(diff), context)
   )
   handle(
     'agent:score',
     async (_e, diff: DiffSummary, question: string, reference: string, userAnswer: string, level?: LearnerLevel) =>
-      scoreAnswer(diff, question, reference, userAnswer, emitter(), level)
+      scoreAnswer(diff, question, reference, userAnswer, emitter(diff), level)
   )
   handle('agent:assess', async (_e, diff: DiffSummary, anchor: CodeAnchor, note: string) =>
-    assessFinding(diff, anchor, note, emitter())
+    assessFinding(diff, anchor, note, emitter(diff))
   )
   handle('agent:review', async (_e, diff: DiffSummary, decision: ReviewDecision, notes: string) =>
-    generateReview(diff, decision, notes, emitter())
+    generateReview(diff, decision, notes, emitter(diff))
   )
 
-  handle('agent:tutor', async (_e, diff: DiffSummary, request: TutorRequest) => askTutor(diff, request, emitter()))
+  handle('agent:tutor', async (_e, diff: DiffSummary, request: TutorRequest) => askTutor(diff, request, emitter(diff)))
   handle('agent:tutor:cancel', async (_e, id: string) => cancelTutor(id))
 
   handle('session:list', async () => listCourses())

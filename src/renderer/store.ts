@@ -2,7 +2,7 @@ import { say } from './lib/i18n'
 import { create } from 'zustand'
 import * as Sentry from '@sentry/electron/renderer'
 import { useGame } from './game/store'
-import { CODEBASE_TOPIC } from '@shared/types'
+import { CODEBASE_TOPIC, sessionKeyOf } from '@shared/types'
 import type {
   AgentEvent,
   BranchInfo,
@@ -156,16 +156,6 @@ interface State {
   handleAgentEvent: (e: AgentEvent) => void
 }
 
-function sessionKeyOf(diff: DiffSummary): string {
-  // Bind the cached walkthrough to the exact endpoint commits, not just the
-  // (movable) branch names — so moving or switching a branch yields a fresh
-  // walkthrough instead of re-serving a stale or cross-loaded one. Topic
-  // journeys additionally key on the question, so different questions about
-  // the same commit get their own walkthroughs.
-  const base = `${diff.repoPath}::${diff.base}::${diff.feature}::${diff.baseSha}::${diff.featureSha}`
-  return diff.mode === 'topic' ? `${base}::topic::${diff.topic ?? ''}` : base
-}
-
 function persist(get: () => State) {
   const s = get()
   if (!s.diff) return
@@ -196,6 +186,20 @@ function defaultFeature(branches: BranchInfo[], current: string, base: string): 
 }
 
 export const useStore = create<State>((set, get) => {
+  // Generating takes minutes. By the time a result lands the reader may have
+  // opened another course or thrown this one away, and ids like "sec-auth"
+  // repeat across courses — so whoever waits for a result checks first whether
+  // it still belongs to what's open.
+  let discarded = 0
+  const trackCourse = (diff: DiffSummary): (() => boolean) => {
+    const key = sessionKeyOf(diff)
+    const before = discarded
+    return () => {
+      const now = get().diff
+      return discarded === before && !!now && sessionKeyOf(now) === key
+    }
+  }
+
   // Shared journey entry: restore any cached session for this exact diff/topic
   // and switch to the walkthrough screen.
   const enterJourney = async (diff: DiffSummary) => {
@@ -222,6 +226,7 @@ export const useStore = create<State>((set, get) => {
       findings: saved?.findings ?? [],
       live: {},
       chatHistory: [],
+      chatBusy: false,
       openSections: {},
       slideIndex: 0,
       selfCheckResults: {},
@@ -422,15 +427,19 @@ export const useStore = create<State>((set, get) => {
   async ensureOverview() {
     const { diff } = get()
     if (!diff) return
+    const stillOpen = trackCourse(diff)
     // Clear any stale error so the spinner shows immediately when retrying.
     set((s) => ({ live: { ...s.live, overview: { status: 'Starting…', trail: [], busy: true, error: undefined } } }))
     try {
       const overview = await window.glassbox.generateOverview(diff)
-      set({ overview })
+      // Left and reopened meanwhile? Then two runs are racing, and the first one to land is in use.
+      if (!stillOpen() || get().overview) return
+      set((s) => ({ overview, live: { ...s.live, overview: { status: '', trail: [], busy: false } } }))
       persist(get)
     } catch (e) {
       const err = e as Error
       Sentry.captureException(err, { extra: { scope: 'overview' } })
+      if (!stillOpen() || get().overview) return
       get().addToast(`Overview failed: ${err.message}`)
       set((s) => ({
         live: { ...s.live, overview: { ...(s.live.overview ?? { status: '', trail: [] }), busy: false, error: err.message } }
@@ -440,7 +449,7 @@ export const useStore = create<State>((set, get) => {
 
   backToOnboarding() {
     useGame.getState().setScope('')
-    set({ screen: 'onboarding', diff: null, overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], chatContext: null, openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
+    set({ screen: 'onboarding', diff: null, overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], chatBusy: false, chatContext: null, openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
   },
 
   // Discard the cached AI walkthrough for the current branches and re-run it.
@@ -449,7 +458,8 @@ export const useStore = create<State>((set, get) => {
     // The old sections are gone, so their play state must go too — the agent
     // reuses ids like "sec-auth"/"q1", which would otherwise land pre-solved.
     useGame.getState().clearScope()
-    set({ overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
+    discarded++
+    set({ overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], chatBusy: false, openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
     persist(get) // overwrite the cached session so a reopen also regenerates
     await get().ensureOverview()
   },
@@ -458,6 +468,7 @@ export const useStore = create<State>((set, get) => {
   // return to onboarding. (The game profile is reset separately by the caller.)
   resetAll() {
     if (get().diff) {
+      discarded++
       set({ overview: null, sections: {}, walked: [], findings: [] })
       persist(get)
     }
@@ -469,17 +480,23 @@ export const useStore = create<State>((set, get) => {
     if (!diff) return
     if (sections[plan.id]) return
     if (live[plan.id]?.busy) return
+    const stillOpen = trackCourse(diff)
     // Clear any stale error so the spinner shows immediately when retrying.
     set((s) => ({ live: { ...s.live, [plan.id]: { status: 'Starting…', trail: [], busy: true, error: undefined } } }))
     try {
       const section = await window.glassbox.generateSection(diff, plan)
-      set((s) => ({ sections: { ...s.sections, [plan.id]: section } }))
+      if (!stillOpen() || get().sections[plan.id]) return
+      set((s) => ({
+        sections: { ...s.sections, [plan.id]: section },
+        live: { ...s.live, [plan.id]: { status: '', trail: [], busy: false } }
+      }))
       persist(get)
     } catch (e) {
       const err = e as Error
       // No section title here: it is written by the model from the user's own
       // code, and telemetry should not carry anything out of their repository.
       Sentry.captureException(err, { extra: { scope: 'section' } })
+      if (!stillOpen() || get().sections[plan.id]) return
       get().addToast(`"${plan.title}" failed: ${err.message}`)
       set((s) => ({
         live: {
@@ -550,17 +567,20 @@ export const useStore = create<State>((set, get) => {
   async sendChat(q) {
     const { diff, chatHistory, chatContext } = get()
     if (!diff || !q.trim()) return
-    const history = [...chatHistory, { role: 'user' as const, content: q }]
-    set({ chatHistory: history, chatBusy: true })
+    const asked: ChatMessage = { role: 'user', content: q }
+    set({ chatHistory: [...chatHistory, asked], chatBusy: true })
     set((s) => ({ live: { ...s.live, chat: { status: 'Looking into it…', trail: [], busy: true } } }))
     try {
       const { answer, trail } = await window.glassbox.chat(diff, chatHistory, q, chatContext ?? undefined)
+      // The conversation was cleared (another course, a fresh start): nobody is waiting for this.
+      if (!get().chatHistory.includes(asked)) return
       set((s) => ({
         chatHistory: [...s.chatHistory, { role: 'assistant', content: answer, trail }],
         chatBusy: false
       }))
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'chat' } })
+      if (!get().chatHistory.includes(asked)) return
       set((s) => ({
         chatHistory: [...s.chatHistory, { role: 'assistant', content: `Sorry — ${(e as Error).message}` }],
         chatBusy: false
@@ -572,15 +592,17 @@ export const useStore = create<State>((set, get) => {
     // Streamed words go straight to whoever asked (the tutor listens itself);
     // through here they'd re-render the whole app once per token.
     if (e.kind === 'token') return
+    const { diff } = get()
+    if (!diff || (e.course && e.course !== sessionKeyOf(diff))) return
     set((s) => {
-      const cur = s.live[e.scope] ?? { status: '', trail: [], busy: true }
+      // Only for what was started here. A run from before "Regenerate" still
+      // reports in, and would mark a section as busy that nobody is building.
+      const cur = s.live[e.scope]
+      if (!cur) return s
       const next: LiveScope = { ...cur }
       if (e.kind === 'status') next.status = e.message
       else if (e.kind === 'tool') next.trail = [...cur.trail, e.entry]
-      else if (e.kind === 'done') {
-        next.busy = false
-        next.status = ''
-      } else if (e.kind === 'error') {
+      else if (e.kind === 'error') {
         next.busy = false
         next.error = e.message
         // These errors may already be captured in ensureSection/ensureOverview catch blocks,
