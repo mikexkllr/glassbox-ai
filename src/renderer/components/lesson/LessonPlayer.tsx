@@ -358,11 +358,12 @@ export default function LessonPlayer({
       if (e.key === 'Escape') setQuitOpen(false)
       return
     }
+    const tag = (e.target as HTMLElement)?.tagName
     if (results) {
-      if (e.key === 'Enter') onExit()
+      // The bonus exercise down here has its own editor and buttons; keys pressed in them are theirs.
+      if (tag !== 'TEXTAREA' && (e.key === 'Escape' || (e.key === 'Enter' && tag !== 'BUTTON'))) onExit()
       return
     }
-    const tag = (e.target as HTMLElement)?.tagName
     if (tag === 'TEXTAREA') {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
