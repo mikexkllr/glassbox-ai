@@ -73,7 +73,8 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp('^' + re + ')'.repeat(braces) + '$')
 }
 
-async function* walk(dir: string, root: string): AsyncGenerator<string> {
+/** Every file below `dir`, as the model and git write paths: with forward slashes, on Windows too. */
+async function* walk(dir: string, prefix = ''): AsyncGenerator<string> {
   let entries: fs.Dirent[]
   try {
     entries = await fsp.readdir(dir, { withFileTypes: true })
@@ -83,9 +84,9 @@ async function* walk(dir: string, root: string): AsyncGenerator<string> {
   for (const e of entries) {
     if (e.isDirectory()) {
       if (IGNORE_DIRS.has(e.name)) continue
-      yield* walk(path.join(dir, e.name), root)
+      yield* walk(path.join(dir, e.name), `${prefix}${e.name}/`)
     } else if (e.isFile()) {
-      yield path.relative(root, path.join(dir, e.name))
+      yield prefix + e.name
     }
   }
 }
@@ -152,7 +153,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
       }
       const globRe = glob ? globToRegExp(glob) : null
       const hits: string[] = []
-      for await (const rel of walk(repoRoot, repoRoot)) {
+      for await (const rel of walk(repoRoot)) {
         if (globRe && !globRe.test(rel)) continue
         let text: string
         try {
@@ -189,7 +190,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
     async ({ pattern }) => {
       const globRe = globToRegExp(pattern)
       const hits: string[] = []
-      for await (const rel of walk(repoRoot, repoRoot)) {
+      for await (const rel of walk(repoRoot)) {
         if (globRe.test(rel)) hits.push(rel)
         if (hits.length >= MAX_GLOB_HITS) break
       }
