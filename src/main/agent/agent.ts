@@ -447,7 +447,7 @@ Judge generously but honestly. Reward genuine understanding and good intuition e
   const res: any = await agent.invoke({ messages: [{ role: 'user', content: prompt }] }, { recursionLimit: 24 })
   emit({ kind: 'done', scope })
   if (!captured) {
-    return { score: 50, verdict: 'Got it.', good: 'You engaged with it.', missing: extractText(res.messages).slice(0, 200) }
+    throw new Error(`The model did not submit a score. It said:\n${extractText(res.messages).slice(0, 500)}`)
   }
   return captured as ScoreResult
 }

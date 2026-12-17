@@ -23,12 +23,15 @@ let _toastSeq = 0
 
 export interface SelfCheckResult {
   guess: string
-  score: ScoreResult
+  /** null when the model couldn't be reached; `noScore` says why. */
+  score: ScoreResult | null
+  noScore?: string
 }
 
 export interface ChallengeResult {
   code: string
-  score: ScoreResult
+  score: ScoreResult | null
+  noScore?: string
   hintsUsed: number
 }
 

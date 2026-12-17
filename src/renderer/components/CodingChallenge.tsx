@@ -1,4 +1,5 @@
-import { tr } from '../lib/i18n'
+import { strings, tr } from '../lib/i18n'
+import { explainError } from '../lib/errors'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { CodingChallenge as ChallengeType, ScoreResult } from '@shared/types'
@@ -36,6 +37,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
   const [hintsUsed, setHintsUsed] = useState(saved?.hintsUsed ?? 0)
   const [scoring, setScoring] = useState(false)
   const [score, setScore] = useState<ScoreResult | null>(saved?.score ?? null)
+  const [noScore, setNoScore] = useState(saved?.noScore)
   const [showSolution, setShowSolution] = useState(!!saved)
 
   const meta = DIFF_META[challenge.difficulty] ?? DIFF_META.medium
@@ -60,7 +62,8 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
     if (!diff || !code.trim() || code.trim() === challenge.starterCode.trim()) return
     setScoring(true)
     if (sfxOn) play('whoosh')
-    let res: ScoreResult
+    let res: ScoreResult | null = null
+    let why: string | undefined
     try {
       const question = `Coding challenge: ${challenge.brief}\n\nStarter code (${challenge.language}):\n${challenge.starterCode}\n\nJudge whether the learner's completed code correctly fills the gap. Correct logic matters; style and naming do not. Equivalent alternative implementations deserve full marks.`
       res = await window.glassbox.scoreAnswer(diff, question, challenge.referenceSolution, code)
@@ -76,11 +79,12 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
         if (res.score >= 90 && hintsUsed === 0) unlock('no_hints')
       }
       if (res.score < 40) breakCombo()
-    } catch {
-      res = { score: 50, verdict: tr('Nice attempt!'), good: tr('You gave it a real shot.'), missing: tr('Could not reach the model to score it.') }
+    } catch (err) {
+      why = explainError(err, strings())
     }
     setScore(res)
-    setChallengeResult(sectionId, { code, score: res, hintsUsed })
+    setNoScore(why)
+    setChallengeResult(sectionId, { code, score: res, noScore: why, hintsUsed })
     setScoring(false)
     setPhase('done')
     setShowSolution(true)
@@ -96,6 +100,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
     setPhase('solve')
     setShowSolution(false)
     setScore(null)
+    setNoScore(undefined)
   }
 
   return (
@@ -160,6 +165,7 @@ export default function CodingChallenge({ challenge, sectionId }: { challenge: C
         </div>
       ) : (
         <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
+          {noScore && <p className="text-[12.5px] text-glass-warm">{tr('No score this time. {0}', noScore)}</p>}
           {score && (
             <div className="rounded-lg border border-ink-700 bg-ink-900 p-3">
               <div className="mb-1 flex items-center gap-2">
