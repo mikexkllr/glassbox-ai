@@ -15,6 +15,7 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "smoke": "electron scripts/smoke.cjs",
+    "test:lesson": "electron scripts/lesson.cjs",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "pack": "electron-vite build && electron-builder --dir",
     "dist": "electron-vite build && electron-builder",
