@@ -6,7 +6,7 @@ import type { DiffSummary } from '../src/shared/types'
 import { buildInvestigation } from '../src/main/agent/tools'
 
 const root = mkdtempSync(join(tmpdir(), 'glassbox-tools-'))
-afterAll(() => rmSync(root, { recursive: true, force: true }))
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
 
 const repo = join(root, 'repo')
 mkdirSync(join(repo, 'src'), { recursive: true })

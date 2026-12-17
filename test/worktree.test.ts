@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, expect, it, vi } from 'vitest'
 
 const root = mkdtempSync(join(tmpdir(), 'glassbox-worktree-'))
-afterAll(() => rmSync(root, { recursive: true, force: true }))
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
 vi.mock('electron', () => ({ app: { getPath: () => join(root, 'profile') } }))
 
 const { ensureWorktree, cleanupWorktrees } = await import('../src/main/git/worktree')

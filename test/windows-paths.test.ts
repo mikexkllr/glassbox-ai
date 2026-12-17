@@ -12,7 +12,7 @@ vi.mock('node:path', async (original) => {
 })
 
 const repo = mkdtempSync(join(tmpdir(), 'glassbox-win-'))
-afterAll(() => rmSync(repo, { recursive: true, force: true }))
+afterAll(() => rmSync(repo, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
 mkdirSync(join(repo, 'src', 'ui'), { recursive: true })
 writeFileSync(join(repo, 'src', 'ui', 'card.ts'), 'const card = 1')
 

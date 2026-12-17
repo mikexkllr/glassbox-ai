@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { computeDiff, computeTopicSnapshot, FETCH, listBranches, showFile } from '../src/main/git/diff'
 
 const root = mkdtempSync(join(tmpdir(), 'glassbox-git-'))
-afterAll(() => rmSync(root, { recursive: true, force: true }))
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
 
 const git = (dir: string, ...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' }).toString()
 function write(dir: string, files: Record<string, string>) {

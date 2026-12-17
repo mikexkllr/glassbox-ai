@@ -46,7 +46,7 @@ beforeAll(async () => {
 afterAll(() => {
   server.closeAllConnections()
   server.close()
-  rmSync(root, { recursive: true, force: true })
+  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const flag = () => assessFinding(diff, { file: 'a.ts', startLine: 1, endLine: 1 }, 'divides by zero', () => {})
