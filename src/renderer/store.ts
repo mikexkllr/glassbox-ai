@@ -316,6 +316,8 @@ export const useStore = create<State>((set, get) => {
       // already local. The fetch then lands in the background and re-lists.
       const { branches, current, defaultBase } = await window.glassbox.listBranches(repoPath, false)
       set({ branches, feature: defaultFeature(branches, current, defaultBase), base: defaultBase })
+      if (branches.length === 0)
+        set({ error: say('This repository has no commits yet. Make the first one, then pick it again.', 'In diesem Repo gibt es noch keine Commits. Mach den ersten und wähl es dann nochmal aus.') })
     } catch (e) {
       set({ error: say(`Not a git repo or no branches: ${(e as Error).message}`, `Kein Git-Repo oder keine Branches: ${(e as Error).message}`) })
       return
