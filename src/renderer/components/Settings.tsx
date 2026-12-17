@@ -65,6 +65,7 @@ export default function SettingsModal() {
   const suggestions = loaded.length ? loaded : spec.models
   const showEndpoint = spec.multiWire || EDITABLE_ENDPOINT.includes(spec.wire)
   const takesKey = !spec.keyless || !!spec.envKeys?.length
+  const keyOptional = spec.group === 'local'
 
   const onProvider = (provider: Provider) => {
     setLoaded([])
@@ -179,11 +180,11 @@ export default function SettingsModal() {
         {takesKey && (
           <Field
             label={say(
-              `${spec.label} API key${spec.keyless ? ' (optional)' : ''}`,
-              `${spec.label} API-Schlüssel${spec.keyless ? ' (optional)' : ''}`
+              `${spec.label} API key${keyOptional ? ' (optional)' : ''}`,
+              `${spec.label} API-Schlüssel${keyOptional ? ' (optional)' : ''}`
             )}
             hint={[
-              spec.keyless ? say('Only if you started the server with one.', 'Nur, wenn du den Server mit einem gestartet hast.') : '',
+              keyOptional ? say('Only if the server asks for one.', 'Nur, wenn der Server einen verlangt.') : '',
               spec.keyUrl ? say(`Get one at ${spec.keyUrl}.`, `Gibt es unter ${spec.keyUrl}.`) : '',
               spec.envKeys?.length ? say(`Or set ${spec.envKeys.join(' / ')} in your environment.`, `Oder setz ${spec.envKeys.join(' / ')} in deiner Umgebung.`) : ''
             ]

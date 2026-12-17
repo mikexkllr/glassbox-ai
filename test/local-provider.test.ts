@@ -97,3 +97,8 @@ describe('a local server that is not running', () => {
 it('leaves the model name to servers that load models on demand', async () => {
   expect(await localServerProblem(using({ model: 'other' }, 'lmstudio'))).toBeNull()
 })
+
+it('asks for no key on an OpenAI-compatible endpoint, where llama.cpp and vLLM want none', async () => {
+  vi.stubEnv('OPENAI_COMPATIBLE_API_KEY', '')
+  await expect(makeModel(using({}, 'custom'))).resolves.toBeDefined()
+})

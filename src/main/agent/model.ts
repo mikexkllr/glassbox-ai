@@ -131,7 +131,7 @@ export async function makeModel(settings: Settings): Promise<BaseChatModel> {
       const { ChatOpenAI } = await import('@langchain/openai')
       // Local servers (LM Studio, llama.cpp, vLLM) ignore the key but the SDK
       // insists on one, so send a placeholder rather than failing the build.
-      const apiKey = spec.keyless
+      const apiKey = spec.group === 'local'
         ? resolveKey(settings, provider) || 'not-needed'
         : requireKey(settings, provider)
       if (!baseUrl) throw new Error(`No ${spec.label} base URL. Add the endpoint in Settings.`)
