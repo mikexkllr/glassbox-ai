@@ -11,3 +11,6 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => void data.delete(k),
   clear: () => data.clear()
 })
+
+// Node 20, which CI uses, has no navigator.
+vi.stubGlobal('navigator', { language: 'en-US' })

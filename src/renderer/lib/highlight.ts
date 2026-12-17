@@ -45,7 +45,8 @@ async function colour(code: string, lang: string, theme: string): Promise<Line[]
   const language = LANGS.includes(lang) ? lang : 'text'
   const useTheme = THEMES.includes(theme) ? theme : DEFAULT_THEME
   const hl = await get(language, useTheme)
-  const rows = code.split('\n')
+  // Windows line endings would leave a stray \r at the end of every chunk.
+  const rows = code.split(/\r?\n/)
   const out: Line[] = []
   let grammarState: GrammarState | undefined
   let offset = 0
