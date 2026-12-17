@@ -8,10 +8,18 @@ import { getSettingsSync } from './store/settings.js'
 import { SENTRY_DSN, SENTRY_RELEASE } from '@shared/sentry-config'
 import * as Sentry from '@sentry/electron/main'
 
+// One Glassbox per profile: a second one would clear away the checkouts the first
+// is reading (purgeWorktreeRoot) and overwrite its progress. It hands over instead.
+const isOnlyInstance = app.requestSingleInstanceLock()
+if (!isOnlyInstance) {
+  console.log('[glassbox] already open, switching to that window')
+  app.quit()
+}
+
 // Sentry's Electron SDK must be initialized before the app 'ready' event fires
 // so it can hook into the main process lifecycle. Read consent synchronously
 // since the async settings load wouldn't resolve in time.
-if (getSettingsSync().telemetry) {
+if (isOnlyInstance && getSettingsSync().telemetry) {
   // sendDefaultPii stays off: no IP address, no username, no request bodies.
   Sentry.init({ dsn: SENTRY_DSN, release: SENTRY_RELEASE, sendDefaultPii: false })
 }
@@ -63,7 +71,16 @@ function createWindow(): void {
   }
 }
 
+app.on('second-instance', () => {
+  const win = BrowserWindow.getAllWindows()[0]
+  if (!win) return createWindow() // macOS keeps running without one
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+})
+
 app.whenReady().then(() => {
+  if (!isOnlyInstance) return
   // Register IPC handlers and open the window synchronously so the renderer
   // never fires an invoke before its handler exists.
   registerIpc()
