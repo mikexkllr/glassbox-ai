@@ -8,6 +8,7 @@ export default function OverviewCard() {
   const overview = useStore((s) => s.overview)
   const depth = useStore((s) => s.depth)
   const diff = useStore((s) => s.diff)
+  const ensureOverview = useStore((s) => s.ensureOverview)
   const primer = overview?.primer
 
   return (
@@ -18,7 +19,7 @@ export default function OverviewCard() {
 
       {!overview ? (
         <div className="mt-3">
-          <AgentStatus scope="overview" />
+          <AgentStatus scope="overview" onRetry={() => void ensureOverview()} />
         </div>
       ) : (
         <>

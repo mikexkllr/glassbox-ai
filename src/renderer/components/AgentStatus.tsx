@@ -1,10 +1,11 @@
-import { tr } from '../lib/i18n'
+import { tr, useStrings } from '../lib/i18n'
 import { useStore } from '../store'
 
 const ICON: Record<string, string> = { read_file: '📄', grep: '🔎', glob: '🗂️', ls: '📁', diff: '±' }
 
 /** Live telemetry while the agent investigates a scope (overview / section / chat). */
-export default function AgentStatus({ scope }: { scope: string }) {
+export default function AgentStatus({ scope, onRetry }: { scope: string; onRetry?: () => void }) {
+  const t = useStrings()
   const live = useStore((s) => s.live[scope])
   if (!live || (!live.busy && !live.error)) return null
 
@@ -19,10 +20,10 @@ export default function AgentStatus({ scope }: { scope: string }) {
         </div>
         {recent.length > 0 && (
           <ul className="mt-2 space-y-0.5 font-mono text-[10.5px] text-ink-600">
-            {recent.map((t, i) => (
+            {recent.map((e, i) => (
               <li key={i} className="animate-fade-in">
-                <span className="mr-1">{ICON[t.tool] ?? '•'}</span>
-                {t.tool} <span className="text-gray-400">{t.target}</span>
+                <span className="mr-1">{ICON[e.tool] ?? '•'}</span>
+                {e.tool} <span className="text-gray-400">{e.target}</span>
               </li>
             ))}
           </ul>
@@ -36,6 +37,11 @@ export default function AgentStatus({ scope }: { scope: string }) {
     <div className="flex items-center gap-2 rounded-lg border border-glass-del/30 bg-glass-del/8 px-3 py-2 text-[12px] text-glass-del">
       <span className="shrink-0">⚠</span>
       <span className="line-clamp-2 min-w-0">{live.error}</span>
+      {onRetry && (
+        <button onClick={onRetry} className="no-drag ml-auto shrink-0 font-bold hover:brightness-125">
+          {t.tryAgain}
+        </button>
+      )}
     </div>
   )
 }

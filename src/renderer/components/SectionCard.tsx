@@ -24,6 +24,7 @@ export default function SectionCard({ plan, index, presentation }: { plan: Secti
   const depth = useStore((s) => s.depth)
   const walked = useStore((s) => s.walked.includes(plan.id))
   const ensureSection = useStore((s) => s.ensureSection)
+  const retrySection = useStore((s) => s.retrySection)
   const markWalked = useStore((s) => s.markWalked)
   const storeOpen = useStore((s) => s.openSections[plan.id] ?? index === 0)
   const setSectionOpen = useStore((s) => s.setSectionOpen)
@@ -39,7 +40,8 @@ export default function SectionCard({ plan, index, presentation }: { plan: Secti
   const [stepIndex, setStepIndex] = useState(0)
 
   useEffect(() => {
-    if (open && !section && !live?.busy) ensureSection(plan)
+    // After a failure it's the reader's call: asking again by itself would never stop.
+    if (open && !section && !live?.busy && !live?.error) ensureSection(plan)
   }, [open, section, live?.busy])
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function SectionCard({ plan, index, presentation }: { plan: Secti
             className="overflow-hidden"
           >
             <div className="space-y-4 px-4 pb-5">
-              {!section && <AgentStatus scope={plan.id} />}
+              {!section && <AgentStatus scope={plan.id} onRetry={() => void retrySection(plan)} />}
 
               {section && (
                 <>
