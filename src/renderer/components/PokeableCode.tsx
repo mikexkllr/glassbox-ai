@@ -242,7 +242,8 @@ function Popover({
 
   return (
     <div
-      className="fixed z-50 w-[360px] animate-fade-in rounded-lg border border-ink-700 bg-ink-850 p-3 shadow-2xl"
+      // Above the lesson (140), below the dialogs on top of it (150).
+      className="fixed z-[145] w-[360px] animate-fade-in rounded-lg border border-ink-700 bg-ink-850 p-3 shadow-2xl"
       style={{ left: x, top: y }}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
