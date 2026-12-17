@@ -239,10 +239,27 @@ function kindFor(f: parseDiff.File): FileChangeKind {
   return 'modified'
 }
 
+/** The parser has already taken off git's a/ and b/; what is left of one is a real folder. */
 function cleanPath(p: string | undefined): string | null {
-  if (!p || p === '/dev/null') return null
-  return p.replace(/^([ab])\//, '')
+  return !p || p === '/dev/null' ? null : p
 }
+
+/**
+ * What git prints depends on the reader's own config: an external diff tool
+ * prints something else entirely, `noprefix` drops the a/ and b/ the parser
+ * goes by, and by default every name outside ASCII comes out escaped.
+ */
+const DIFF_ARGS = [
+  '-c',
+  'core.quotepath=false',
+  'diff',
+  '--no-color',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+  '-M'
+]
 
 function toHunks(f: parseDiff.File): DiffHunk[] {
   return f.chunks.map((chunk) => {
@@ -293,7 +310,7 @@ export async function computeDiff(
 
   // base...feature => changes on feature since it diverged from base.
   const range = mergeBase ? `${baseSha}...${featureSha}` : `${baseSha}..${featureSha}`
-  const raw = await g.raw(['diff', '--no-color', '-M', range])
+  const raw = await g.raw([...DIFF_ARGS, range])
 
   const parsed = parseDiff(raw)
   const files: DiffFile[] = parsed.map((f) => {
