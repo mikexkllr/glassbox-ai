@@ -6,6 +6,7 @@ import { useStore } from '../store'
 import { useGame } from '../game/store'
 import { play } from '../game/sfx'
 import { cn } from '../lib/files'
+import { shuffle, withMixedOptions } from '../lib/shuffle'
 import { useStrings, type Strings } from '../lib/i18n'
 
 /**
@@ -43,15 +44,6 @@ const FILE_LADDER: Array<[number, number]> = [
   [21, 50],
   [51, Infinity]
 ]
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
 
 /** The rounds available for this journey, in play order. Empty = nothing to play. */
 export function buildArchRounds(overview: Overview | null, diff: DiffSummary | null, t: Strings): ArchRound[] {
@@ -218,7 +210,7 @@ export default function ArchRecon() {
                     <div key={r.key} className="rounded-lg border border-ink-700 bg-ink-900/60 p-3">
                       <div className="text-[12.5px] font-medium text-gray-200">
                         {r.kind === 'scale'
-                          ? `📐 Size of the change — ${r.detail}`
+                          ? tr('📐 Size of the change — {0}', r.detail)
                           : r.kind === 'order'
                             ? r.title
                             : r.q.question}
@@ -478,7 +470,7 @@ function QuizRound({
   onResolve: () => void
   onNext: () => void
 }) {
-  const { q } = round
+  const q = useMemo(() => withMixedOptions(round.q), [round.q])
   const award = useGame((s) => s.award)
   const mark = useGame((s) => s.mark)
   const breakCombo = useGame((s) => s.breakCombo)
@@ -516,7 +508,7 @@ function QuizRound({
         <span className="rounded-md bg-glass-accent2/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-glass-accent2">
           {facet.emoji} {tr(facet.label)}
         </span>
-        <span className="text-[11px] text-ink-600">+{REWARD_ARCH_FIRST}🪙 first try</span>
+        <span className="text-[11px] text-ink-600">+{REWARD_ARCH_FIRST}{tr('🪙 first try')}</span>
       </div>
       <p className="text-[14px] font-medium text-gray-100">{q.question}</p>
 
@@ -571,7 +563,7 @@ function QuizRound({
             >
               <span className="font-bold">{solved ? tr('🏗 That’s the shape. ') : tr('🤔 Not the model. ')}</span>
               {q.explanation}
-              {!solved && <div className="mt-1 text-[12px] text-glass-warm">Try again — pick another answer.</div>}
+              {!solved && <div className="mt-1 text-[12px] text-glass-warm">{tr('Try again — pick another answer.')}</div>}
             </div>
             {solved && <Continue onNext={onNext} />}
           </motion.div>

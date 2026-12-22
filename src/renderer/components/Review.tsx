@@ -21,6 +21,8 @@ function shuffle<T>(arr: T[]): T[] {
   return a
 }
 
+const NO_CARDS: Record<string, never> = {}
+
 function fromNow(ts: number): string {
   const ms = ts - Date.now()
   if (ms <= 0) return tr('now')
@@ -37,7 +39,7 @@ export default function Review() {
   const sectionsMap = useStore((s) => s.sections)
   const overview = useStore((s) => s.overview)
   const rewarded = useGame((s) => s.rewarded)
-  const srs = useGame((s) => s.srs)
+  const srs = useGame((s) => s.srs[s.scope]) ?? NO_CARDS
   const reviewCard = useGame((s) => s.reviewCard)
   const award = useGame((s) => s.award)
   const sfxOn = useGame((s) => s.sfxOn)
@@ -94,14 +96,14 @@ export default function Review() {
   if (!run) {
     if (due.length === 0) {
       const soonest = Math.min(...allCards.map((c) => srs[c.key]?.due ?? Date.now()))
-      return <Empty text={`All caught up 🎉 — ${allCards.length} card${allCards.length === 1 ? '' : 's'} in your deck. Next review ${fromNow(soonest)}.`} />
+      return <Empty text={tr('All caught up 🎉 — cards in your deck: {0}. Next review {1}.', allCards.length, fromNow(soonest))} />
     }
     return (
       <div className="py-6 text-center">
         <div className="text-[48px]">🔁</div>
         <div className="mt-1 text-[28px] font-black text-glass-accent2">{due.length} {tr('due')}</div>
         <div className="mb-5 text-[12px] text-ink-600">
-          {allCards.length} {tr('card')}{allCards.length === 1 ? '' : 's'} {tr('in your deck · spaced repetition makes it stick')}
+          {allCards.length} {allCards.length === 1 ? tr('card') : tr('cards')} {tr('in your deck · spaced repetition makes it stick')}
         </div>
         <button
           onClick={() => { setRun(shuffle(due)); setIdx(0); setPicked(null); setRight(0) }}

@@ -1,20 +1,12 @@
 import { tr } from '../lib/i18n'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { QuizQuestion } from '@shared/types'
 import { useStore } from '../store'
 import { useGame } from '../game/store'
 import { play } from '../game/sfx'
 import { cn } from '../lib/files'
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
+import { shuffle, withMixedOptions } from '../lib/shuffle'
 
 const PER_Q_MS = 12_000
 const MAX_LIVES = 3
@@ -31,10 +23,8 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
   const pushFx = useGame((s) => s.pushFx)
   const sfxOn = useGame((s) => s.sfxOn)
 
-  const pool = useMemo(
-    () => shuffle(Object.values(sectionsMap).flatMap((s) => s.quiz ?? [])),
-    [sectionsMap]
-  )
+  // Drawn once: a section that finishes loading mid-fight must not swap the question on screen.
+  const [pool] = useState(() => shuffle(Object.values(sectionsMap).flatMap((s) => s.quiz ?? [])).map(withMixedOptions))
 
   const hpMax = Math.max(5, Math.min(8, pool.length))
   const [phase, setPhase] = useState<'intro' | 'fight' | 'win' | 'lose'>('intro')
@@ -93,7 +83,7 @@ export default function BossFight({ onClose, onCashout }: { onClose: () => void;
     setPicked(choice)
     if (choice === q.correctIndex) {
       if (sfxOn) play('correct')
-      award(8, { reason: 'hit!', sound: 'crit' })
+      award(8, { reason: tr('hit!'), sound: 'crit' })
       next(1, 0)
     } else {
       if (sfxOn) play('wrong')

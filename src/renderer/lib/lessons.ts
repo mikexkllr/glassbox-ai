@@ -17,6 +17,7 @@ import type {
 import type { Strings } from './i18n'
 import { ARCH_DONE_KEY, FACET_META, buildArchRounds, type OrderItem } from '../components/ArchRecon'
 import { buildChallenge, deriveSymbols } from '../components/Insights'
+import { shuffle } from './shuffle'
 import { LEVELS } from './learner'
 
 /**
@@ -290,15 +291,6 @@ export function lessonPayout(s: { firstTry: number; retried: number; perfect: bo
 // Builders
 // ---------------------------------------------------------------------------
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
-
 /** Shuffle a choice's options, keeping track of where the right one lands. */
 function shuffledChoice<T extends { options: string[]; correct: number; ordered?: boolean }>(c: T): T {
   if (c.ordered) return c
@@ -326,9 +318,11 @@ function uniqueBy<T>(items: T[], key: (t: T) => string): T[] {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Hide the symbol inside its own description, so matching it isn't a string search. */
-function maskSymbol(text: string, symbol: string): string {
+function maskSymbol(text: string, symbol: string, s: Strings): string {
   if (!symbol.trim()) return text
-  return text.replace(new RegExp(`\`?\\b${escapeRe(symbol)}\\b\`?`, 'gi'), 'this')
+  // Not \b, which knows no umlauts and no names that start with $ or @.
+  const word = '[\\p{L}\\p{N}_$]'
+  return text.replace(new RegExp(`\`?(?<!${word})${escapeRe(symbol.trim())}(?!${word})\`?`, 'giu'), s.masked)
 }
 
 function clip(text: string, n: number): string {
@@ -442,7 +436,7 @@ function matchTerms(section: WalkthroughSection, sectionId: string, s: Strings):
     id: `${sectionId}/terms`,
     eyebrow: s.eyebrowMatch,
     prompt: s.matchTermsPrompt,
-    pairs: terms.slice(0, 4).map((t) => ({ left: t.term, right: clip(maskSymbol(t.plain, t.term).replace(/`/g, ''), 110) }))
+    pairs: terms.slice(0, 4).map((t) => ({ left: t.term, right: clip(maskSymbol(t.plain, t.term, s).replace(/`/g, ''), 110) }))
   }
 }
 
@@ -462,7 +456,7 @@ function matchPairs(section: WalkthroughSection, sectionId: string, s: Strings):
     id: `${sectionId}/match`,
     eyebrow: s.eyebrowMatch,
     prompt: s.matchNamesPrompt,
-    pairs: candidates.slice(0, 4).map((e) => ({ left: e.symbol, right: clip(maskSymbol(e.gist, e.symbol).replace(/`/g, ''), 110) }))
+    pairs: candidates.slice(0, 4).map((e) => ({ left: e.symbol, right: clip(maskSymbol(e.gist, e.symbol, s).replace(/`/g, ''), 110) }))
   }
 }
 
@@ -876,7 +870,7 @@ export function buildWarmupLesson(
       id: `${WARMUP_ID}/intro`,
       eyebrow: s.eyebrowWarmup,
       title: s.warmupTitle,
-      body: s.warmupBody
+      body: diff?.mode === 'topic' ? s.warmupBodyTopic : s.warmupBody
     })
   }
   for (const r of rounds) {

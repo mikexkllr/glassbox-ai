@@ -23,9 +23,15 @@ export default function App() {
         if (s?.telemetry) initSentryRenderer()
       })
       .catch((err) => console.error('[init] failed:', err))
-    useGame.getState().touchDay()
+    // Again on every return to the window: the app may have been open overnight.
+    const { touchDay } = useGame.getState()
+    touchDay()
+    window.addEventListener('focus', touchDay)
     const off = window.glassbox.onAgentEvent(handleAgentEvent)
-    return off
+    return () => {
+      window.removeEventListener('focus', touchDay)
+      off()
+    }
   }, [])
 
   // Show consent dialog on first launch (telemetry not yet decided).

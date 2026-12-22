@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Exercise, Response } from '../../lib/lessons'
 import { useStrings } from '../../lib/i18n'
@@ -247,6 +247,12 @@ export function WhatIfCard({ ex }: { ex: Of<'whatif'> }) {
     return () => clearInterval(timer)
   }, [picked, run])
 
+  // On a small window the outcome, the point of it all, lands below the edge.
+  const outcome = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (done) outcome.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [done, picked])
+
   const ran = useMemo(() => new Set(c.lines.slice(0, at)), [c, at])
   const now = done ? null : c.lines[at]
 
@@ -276,6 +282,7 @@ export function WhatIfCard({ ex }: { ex: Of<'whatif'> }) {
           lineClass={(n) => (n === now ? 'line-now' : ran.has(n) ? 'line-lit' : done ? 'line-dim' : undefined)}
         />
       </div>
+      <div ref={outcome} className="scroll-mb-6">
       <Say id={done ? `d${picked}` : 'running'}>
         {done ? (
           <>
@@ -286,6 +293,7 @@ export function WhatIfCard({ ex }: { ex: Of<'whatif'> }) {
           <p className="text-[15.5px] text-gray-400">{t.running}</p>
         )}
       </Say>
+      </div>
     </div>
   )
 }

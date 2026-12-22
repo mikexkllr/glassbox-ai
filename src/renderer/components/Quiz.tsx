@@ -1,16 +1,18 @@
 import { tr } from '../lib/i18n'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { QuizQuestion } from '@shared/types'
 import { useGame } from '../game/store'
 import { play } from '../game/sfx'
 import { cn } from '../lib/files'
+import { withMixedOptions } from '../lib/shuffle'
 
 const REWARD_FIRST_TRY = 25
 const REWARD_RETRY = 8
 
 /** A Brilliant-style multiple-choice question. Correct answers pay out coins. */
-export default function Quiz({ q, sectionId, index }: { q: QuizQuestion; sectionId: string; index: number }) {
+export default function Quiz({ q: written, sectionId, index }: { q: QuizQuestion; sectionId: string; index: number }) {
+  const q = useMemo(() => withMixedOptions(written), [written])
   const award = useGame((s) => s.award)
   const breakCombo = useGame((s) => s.breakCombo)
   const unlock = useGame((s) => s.unlock)

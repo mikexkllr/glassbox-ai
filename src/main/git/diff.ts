@@ -34,16 +34,44 @@ function git(repoPath: string): SimpleGit {
  * touches remote-tracking refs — never the user's local branches or working
  * tree — so this can't clobber a dirty checkout. Best-effort: repos with no
  * remote, or no network, just fall back to whatever refs are already local.
+ *
+ * A remote can also take the call and never answer, so this ends after
+ * `FETCH.limit`. Callers for the same repo share one run.
  */
-async function fetchAll(g: SimpleGit): Promise<string | null> {
-  try {
-    await g.fetch(['--all', '--prune'])
-    return null
-  } catch (e) {
-    const message = (e as Error).message
-    console.warn(`[glassbox] git fetch failed, using local refs: ${message}`)
-    return message
-  }
+function fetchAll(repoPath: string): Promise<string | null> {
+  const running = fetching.get(repoPath)
+  if (running) return running
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), FETCH.limit)
+  const run = gitFor(repoPath, { abort: abort.signal })
+    .fetch(['--all', '--prune'])
+    .then(
+      () => null,
+      (e: Error) => {
+        const message = abort.signal.aborted ? `origin did not answer within ${Math.round(FETCH.limit / 1000)} s` : e.message
+        console.warn(`[glassbox] git fetch failed, using local refs: ${message}`)
+        return message
+      }
+    )
+    .finally(() => {
+      clearTimeout(timer)
+      fetching.delete(repoPath)
+    })
+  fetching.set(repoPath, run)
+  return run
+}
+const fetching = new Map<string, Promise<string | null>>()
+
+/** How long a fetch may run, and how much of that someone who pressed start waits for. */
+export const FETCH = { limit: 120_000, patience: 20_000 }
+
+/** For starting a course: true when it begins with what's on this machine, because origin was too slow or not there. */
+async function fetchOrMoveOn(repoPath: string): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined
+  const enough = new Promise<string>((resolve) => (timer = setTimeout(() => resolve('slow'), FETCH.patience)))
+  const error = await Promise.race([fetchAll(repoPath), enough])
+  clearTimeout(timer)
+  return error !== null
 }
 
 /**
@@ -105,6 +133,7 @@ const REF_FORMAT = [
   '%(committerdate:unix)',
   '%(HEAD)',
   '%(upstream:short)',
+  '%(symref)',
   '%(contents:subject)'
 ].join(REF_SEP)
 
@@ -142,19 +171,22 @@ async function aheadBehind(
  */
 export async function listBranches(repoPath: string, doFetch = true): Promise<BranchList> {
   const g = git(repoPath)
-  const fetchError = doFetch ? await fetchAll(g) : null
+  const fetchError = doFetch ? await fetchAll(repoPath) : null
 
   const raw = await g.raw(['for-each-ref', `--format=${REF_FORMAT}`, 'refs/heads', 'refs/remotes'])
 
   const locals: BranchInfo[] = []
   const remotes: BranchInfo[] = []
   let current = ''
+  /** What the project itself calls its default branch, e.g. `origin/production`. */
+  let remoteDefault = ''
 
   for (const line of raw.split('\n')) {
     if (!line.trim()) continue
-    const [refname, sha, committed, head, upstream, ...subjectParts] = line.split(REF_SEP)
+    const [refname, sha, committed, head, upstream, symref, ...subjectParts] = line.split(REF_SEP)
     // `origin/HEAD` is a symref alias for the remote's default branch, not a
     // branch of its own — listing it would duplicate e.g. `origin/main`.
+    if (refname === 'refs/remotes/origin/HEAD') remoteDefault = symref.replace('refs/remotes/', '')
     if (!refname || refname.endsWith('/HEAD')) continue
 
     const isLocal = refname.startsWith('refs/heads/')
@@ -217,9 +249,10 @@ export async function listBranches(repoPath: string, doFetch = true): Promise<Br
   ]
 
   const names = branches.map((b) => b.name)
-  // Prefer main/master/develop as the default base.
+  // Prefer main/master/develop as the default base, then whatever the remote
+  // says — the latest branch of some colleague is nobody's starting point.
   const defaultBase =
-    ['main', 'master', 'develop', 'trunk'].find((b) => names.includes(b)) ??
+    ['main', 'master', 'develop', 'trunk', remoteDefault.replace('origin/', ''), remoteDefault].find((b) => names.includes(b)) ??
     names.find((b) => b !== current) ??
     current
 
@@ -240,10 +273,27 @@ function kindFor(f: parseDiff.File): FileChangeKind {
   return 'modified'
 }
 
+/** The parser has already taken off git's a/ and b/; what is left of one is a real folder. */
 function cleanPath(p: string | undefined): string | null {
-  if (!p || p === '/dev/null') return null
-  return p.replace(/^([ab])\//, '')
+  return !p || p === '/dev/null' ? null : p
 }
+
+/**
+ * What git prints depends on the reader's own config: an external diff tool
+ * prints something else entirely, `noprefix` drops the a/ and b/ the parser
+ * goes by, and by default every name outside ASCII comes out escaped.
+ */
+const DIFF_ARGS = [
+  '-c',
+  'core.quotepath=false',
+  'diff',
+  '--no-color',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+  '-M'
+]
 
 function toHunks(f: parseDiff.File): DiffHunk[] {
   return f.chunks.map((chunk) => {
@@ -278,7 +328,7 @@ export async function computeDiff(
   feature: string
 ): Promise<DiffSummary> {
   const g = git(repoPath)
-  await fetchAll(g)
+  const localOnly = await fetchOrMoveOn(repoPath)
 
   // Pin the exact endpoint commits so the cache key — and the diff itself —
   // reflect the real, freshest content, not a (possibly stale, un-pulled)
@@ -294,7 +344,7 @@ export async function computeDiff(
 
   // base...feature => changes on feature since it diverged from base.
   const range = mergeBase ? `${baseSha}...${featureSha}` : `${baseSha}..${featureSha}`
-  const raw = await g.raw(['diff', '--no-color', '-M', range])
+  const raw = await g.raw([...DIFF_ARGS, range])
 
   const parsed = parseDiff(raw)
   const files: DiffFile[] = parsed.map((f) => {
@@ -322,7 +372,8 @@ export async function computeDiff(
     mergeBase,
     files,
     totalAdditions: files.reduce((s, f) => s + f.additions, 0),
-    totalDeletions: files.reduce((s, f) => s + f.deletions, 0)
+    totalDeletions: files.reduce((s, f) => s + f.deletions, 0),
+    localOnly
   }
 }
 
@@ -343,7 +394,7 @@ export async function computeTopicSnapshot(
   branch?: string
 ): Promise<DiffSummary> {
   const g = git(repoPath)
-  await fetchAll(g)
+  const localOnly = await fetchOrMoveOn(repoPath)
 
   let ref = branch?.trim() || ''
   if (!ref) {
@@ -367,7 +418,8 @@ export async function computeTopicSnapshot(
     topic: topic.trim(),
     files: [],
     totalAdditions: 0,
-    totalDeletions: 0
+    totalDeletions: 0,
+    localOnly
   }
 }
 

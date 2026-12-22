@@ -179,7 +179,8 @@ function FxItem({ fx, glyph, colors, done }: { fx: Fx; glyph: string; colors: st
   if (fx.kind === 'levelup') {
     return (
       <motion.div
-        className="absolute inset-x-0 top-1/3 flex justify-center"
+        // Beside the lesson's results, which land in the middle at the same moment.
+        className="absolute right-6 top-1/3"
         initial={{ opacity: 0, scale: 0.5, rotate: -6 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
         exit={{ opacity: 0, scale: 1.3 }}

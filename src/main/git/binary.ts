@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { simpleGit, type SimpleGit, type SimpleGitOptions } from 'simple-git'
 import { ensureFolderAccess } from '../store/bookmarks.js'
@@ -61,4 +62,17 @@ export function gitFor(repoPath: string, options: Partial<SimpleGitOptions> = {}
     binary: b.binary,
     allowEnvironment: ['GIT_EXEC_PATH', 'GIT_CONFIG_SYSTEM', 'GIT_TERMINAL_PROMPT']
   }).env(b.env)
+}
+
+/** Runs git and waits for it, for when the app is quitting and promises no longer finish. Throws if it fails. */
+export function gitSync(repoPath: string, args: string[]): void {
+  ensureFolderAccess(repoPath)
+  const b = bundledGit()
+  execFileSync(b?.binary ?? 'git', args, {
+    cwd: repoPath,
+    env: b?.env ?? process.env,
+    stdio: 'ignore',
+    timeout: 10_000,
+    windowsHide: true
+  })
 }

@@ -116,6 +116,8 @@ export interface DiffSummary {
   files: DiffFile[]
   totalAdditions: number
   totalDeletions: number
+  /** origin could not be asked when this was computed; there may be newer commits. */
+  localOnly?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -141,6 +143,7 @@ export type Provider =
   | 'fireworks'
   // Local & bring-your-own endpoint
   | 'ollama'
+  | 'splash'
   | 'lmstudio'
   | 'custom'
   // Enterprise clouds
@@ -199,8 +202,13 @@ export interface ProviderSpec {
   envKeys?: string[]
   /** Where to get a key — shown in the key field's hint. */
   keyUrl?: string
-  /** Local servers that want no key at all. */
+  /**
+   * Local servers that work without a key. One that can be told to ask for a
+   * key lists its `envKeys` as well, and Settings offers the field as optional.
+   */
   keyless?: boolean
+  /** Serves exactly the models it lists: asking for any other is a mistake. */
+  fixedModels?: boolean
   /** Suggested model ids. A hint for the picker, never a closed set. */
   models: string[]
   /**
@@ -408,6 +416,17 @@ export const PROVIDERS: Record<Provider, ProviderSpec> = {
     baseUrl: 'http://localhost:11434',
     keyless: true,
     models: ['qwen3-coder', 'qwen2.5-coder', 'deepseek-coder-v2', 'llama3.1']
+  },
+  splash: {
+    label: 'Splash',
+    wire: 'openai',
+    group: 'local',
+    blurb: 'Splash on your own Mac. It serves the model you started it with: hit Load models, or leave the model empty.',
+    baseUrl: 'http://127.0.0.1:8000/v1',
+    envKeys: ['SPLASH_API_KEY'],
+    keyless: true,
+    fixedModels: true,
+    models: []
   },
   lmstudio: {
     label: 'LM Studio',
@@ -953,12 +972,16 @@ export interface SectionPlan {
 // Streaming agent events (main -> renderer)
 // ---------------------------------------------------------------------------
 
-export type AgentEvent =
+export type AgentEvent = (
   | { kind: 'status'; scope: string; message: string }
   | { kind: 'tool'; scope: string; entry: TrailEntry }
   | { kind: 'token'; scope: string; text: string }
   | { kind: 'done'; scope: string }
   | { kind: 'error'; scope: string; message: string }
+) & {
+  /** The course (see `sessionKeyOf`) the run belongs to: scopes like "sec-auth" repeat across courses. */
+  course?: string
+}
 
 // ---------------------------------------------------------------------------
 // Chat
@@ -1033,6 +1056,16 @@ export interface PersistedSession {
   /** Flags the reader raised during the Bug Hunt / review. */
   findings: UserFinding[]
   updatedAt: number
+}
+
+export function sessionKeyOf(diff: DiffSummary): string {
+  // Bind the cached walkthrough to the exact endpoint commits, not just the
+  // (movable) branch names — so moving or switching a branch yields a fresh
+  // walkthrough instead of re-serving a stale or cross-loaded one. Topic
+  // journeys additionally key on the question, so different questions about
+  // the same commit get their own walkthroughs.
+  const base = `${diff.repoPath}::${diff.base}::${diff.feature}::${diff.baseSha}::${diff.featureSha}`
+  return diff.mode === 'topic' ? `${base}::topic::${diff.topic ?? ''}` : base
 }
 
 /** A saved course, as listed on the start screen. */

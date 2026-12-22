@@ -13,6 +13,7 @@ import {
   buildWarmupLesson,
   difficultyOf,
   doneKey,
+  fixedKey,
   grade,
   isGraded,
   isTeaching,
@@ -26,7 +27,8 @@ import {
   type Response
 } from '../../lib/lessons'
 import { PLACEMENT_STEP, activeLevel } from '../../lib/learner'
-import { explainError, screenOf } from '../../lib/tutor'
+import { explainError } from '../../lib/errors'
+import { screenOf } from '../../lib/tutor'
 import { useStrings, type Strings } from '../../lib/i18n'
 import AgentStatus from '../AgentStatus'
 import CodingChallenge from '../CodingChallenge'
@@ -112,6 +114,7 @@ export default function LessonPlayer({
   const prefetchNext = useStore((s) => s.settings?.prefetchNext)
 
   const mark = useGame((s) => s.mark)
+  const unmark = useGame((s) => s.unmark)
   const unlock = useGame((s) => s.unlock)
   const completeLesson = useGame((s) => s.completeLesson)
   const pushFx = useGame((s) => s.pushFx)
@@ -227,6 +230,7 @@ export default function LessonPlayer({
       return
     }
     mark(missKey(ex.id))
+    unmark(fixedKey(ex.id)) // missed again after Practice: it has to wait there again
     // A question that won't stick today goes to Practice (the miss above keeps it there):
     // the same one over and over teaches nothing, and a lesson has to be finishable.
     const letGo = !!queue && queue.filter((q) => q.retry && q.ex.id === ex.id).length >= MAX_RETRIES
@@ -234,6 +238,8 @@ export default function LessonPlayer({
     else setQueue((q) => (q ? [...q, { ex: reshuffle(ex), key: `${ex.id}#${q.length}`, retry: true }] : q))
     setFb({ tone: 'wrong', title: t.notQuite, answer, explanation: explanationOf(ex), letGo })
   }
+
+  const rightAnswer = (x: Exercise) => (x.kind === 'tapline' ? t.linesLabel(x.answer, x.answer) : grade(x, null).answer)
 
   const check = async () => {
     if (!ex || locked) return
@@ -262,8 +268,7 @@ export default function LessonPlayer({
       return
     }
     if (!isGraded(ex)) return next()
-    const g = grade(ex, response)
-    resolveGraded(g.correct, g.answer)
+    resolveGraded(grade(ex, response).correct, rightAnswer(ex))
   }
 
   /** "Can't tell — show me": an honest miss. Counts as wrong and comes back later. */
@@ -276,7 +281,7 @@ export default function LessonPlayer({
       return
     }
     setResponse(null)
-    resolveGraded(false, grade(ex, null).answer)
+    resolveGraded(false, rightAnswer(ex))
   }
 
   /** Continue: the next stop of an unfolding screen, or the next screen. */
@@ -358,11 +363,12 @@ export default function LessonPlayer({
       if (e.key === 'Escape') setQuitOpen(false)
       return
     }
+    const tag = (e.target as HTMLElement)?.tagName
     if (results) {
-      if (e.key === 'Enter') onExit()
+      // The bonus exercise down here has its own editor and buttons; keys pressed in them are theirs.
+      if (tag !== 'TEXTAREA' && (e.key === 'Escape' || (e.key === 'Enter' && tag !== 'BUTTON'))) onExit()
       return
     }
-    const tag = (e.target as HTMLElement)?.tagName
     if (tag === 'TEXTAREA') {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
@@ -466,7 +472,7 @@ export default function LessonPlayer({
             <div className="mx-auto max-w-[720px] px-6 pb-10 pt-8">
               {!queue ? (
                 <Preparing
-                  title={plan?.title ?? 'Practice'}
+                  title={plan?.title ?? t.practiceTitle}
                   teaser={plan?.teaser}
                   index={planIdx}
                   scope={plan?.id}

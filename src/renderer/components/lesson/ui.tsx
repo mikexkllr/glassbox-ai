@@ -83,7 +83,10 @@ export function KeyBadge({ n, state }: { n: number; state: TileState }) {
   )
 }
 
-/** The little bit of markdown models put in prose anyway: fences, `code`, **bold**. */
+/** `code`, **bold** and *emphasis*, the last only where it can't be a product or a glob. */
+const MARKUP = /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<![\p{L}\p{N}*/])\*(?=[\p{L}\p{N}"“„(])[^*\n]*[^\s*]\*(?![\p{L}\p{N}*/]|\.\p{L}))/u
+
+/** The little bit of markdown models put in prose anyway: fences, `code`, **bold**, *emphasis*. */
 export function RichText({ text }: { text: string }) {
   return (
     <>
@@ -94,17 +97,20 @@ export function RichText({ text }: { text: string }) {
           </pre>
         ) : (
           <span key={i} className="whitespace-pre-wrap">
-            {part.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((s, j) =>
-              s.startsWith('`') && s.length > 2 ? (
+            {part.split(MARKUP).map((s, j) =>
+              // Every second piece is markup, the ones between are plain.
+              j % 2 === 0 ? (
+                <Fragment key={j}>{s}</Fragment>
+              ) : s.startsWith('`') ? (
                 <code key={j} className="rounded bg-ink-950 px-1 py-0.5 font-mono text-[0.92em] text-glass-accent2">
                   {s.slice(1, -1)}
                 </code>
-              ) : s.startsWith('**') && s.length > 4 ? (
+              ) : s.startsWith('**') ? (
                 <strong key={j} className="font-bold text-white">
                   {s.slice(2, -2)}
                 </strong>
               ) : (
-                <Fragment key={j}>{s}</Fragment>
+                <em key={j}>{s.slice(1, -1)}</em>
               )
             )}
           </span>

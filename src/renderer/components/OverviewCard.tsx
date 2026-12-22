@@ -1,4 +1,5 @@
 import { tr } from '../lib/i18n'
+import { CODEBASE_TOPIC } from '@shared/types'
 import { useStore } from '../store'
 import { useStrings } from '../lib/i18n'
 import AgentStatus from './AgentStatus'
@@ -8,6 +9,7 @@ export default function OverviewCard() {
   const overview = useStore((s) => s.overview)
   const depth = useStore((s) => s.depth)
   const diff = useStore((s) => s.diff)
+  const ensureOverview = useStore((s) => s.ensureOverview)
   const primer = overview?.primer
 
   return (
@@ -18,7 +20,7 @@ export default function OverviewCard() {
 
       {!overview ? (
         <div className="mt-3">
-          <AgentStatus scope="overview" />
+          <AgentStatus scope="overview" onRetry={() => void ensureOverview()} />
         </div>
       ) : (
         <>
@@ -69,7 +71,7 @@ export default function OverviewCard() {
           {diff && (
             <div className="mt-4 flex gap-4 text-[12px] text-ink-600">
               {diff.mode === 'topic' ? (
-                <span className="font-mono">🧭 “{diff.topic}” @ {diff.feature}</span>
+                <span className="font-mono">🧭 “{diff.topic === CODEBASE_TOPIC ? tr(CODEBASE_TOPIC) : diff.topic}” @ {diff.feature}</span>
               ) : (
                 <>
                   <span>{tr('{0} files', diff.files.length)}</span>

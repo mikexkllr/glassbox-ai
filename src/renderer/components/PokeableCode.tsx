@@ -1,9 +1,10 @@
-import { tr } from '../lib/i18n'
+import { tr, useStrings } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { InlineExplanation, CodeAnchor } from '@shared/types'
 import { tokenize, type Line } from '../lib/highlight'
 import { getFileText, cn } from '../lib/files'
+import { explainError } from '../lib/errors'
 import { useStore } from '../store'
 import { useGame } from '../game/store'
 
@@ -199,6 +200,8 @@ export default function PokeableCode({
       {pop &&
         createPortal(
           <Popover
+            // One per name, so a deeper answer never shows up under the next one.
+            key={`${pop.expl.line}:${pop.expl.symbol}`}
             pop={pop}
             depth={depth}
             anchor={{ file, startLine: pop.expl.line, endLine: pop.expl.line }}
@@ -233,7 +236,9 @@ function Popover({
   onClose: () => void
   askDeeper: () => Promise<string>
 }) {
+  const t = useStrings()
   const [deeper, setDeeper] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const e = pop.expl
   const text = depth === 'gist' ? e.gist : e.deep
@@ -242,7 +247,8 @@ function Popover({
 
   return (
     <div
-      className="fixed z-50 w-[360px] animate-fade-in rounded-lg border border-ink-700 bg-ink-850 p-3 shadow-2xl"
+      // Above the lesson (140), below the dialogs on top of it (150).
+      className="fixed z-[145] w-[360px] animate-fade-in rounded-lg border border-ink-700 bg-ink-850 p-3 shadow-2xl"
       style={{ left: x, top: y }}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -262,18 +268,24 @@ function Popover({
       {deeper && (
         <p className="mt-2 border-t border-ink-700 pt-2 text-[12.5px] leading-relaxed text-gray-300">{deeper}</p>
       )}
+      {failed && <p className="mt-2 text-[12.5px] leading-relaxed text-glass-del">{failed}</p>}
       <div className="mt-2 flex items-center gap-3 text-[11px] text-ink-600">
-        <span>{pop.pinned ? 'pinned' : tr('click to pin')}</span>
+        <span>{pop.pinned ? tr('pinned') : tr('click to pin')}</span>
         <button
           className="no-drag ml-auto rounded bg-ink-800 px-2 py-1 text-glass-accent2 hover:bg-ink-700 disabled:opacity-50"
           disabled={busy || !!deeper}
           onClick={async () => {
             setBusy(true)
-            setDeeper(await askDeeper())
+            setFailed(null)
+            try {
+              setDeeper(await askDeeper())
+            } catch (err) {
+              setFailed(explainError(err, t))
+            }
             setBusy(false)
           }}
         >
-          {busy ? 'digging…' : tr('Go deeper ⤓')}
+          {busy ? tr('digging…') : tr('Go deeper ⤓')}
         </button>
       </div>
     </div>

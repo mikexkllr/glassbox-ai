@@ -28,34 +28,53 @@ export interface Investigation {
   trail: TrailEntry[]
 }
 
-function insideRepo(repoRoot: string, rel: string): string | null {
+async function insideRepo(repoRoot: string, rel: string): Promise<string | null> {
+  const within = (p: string, root: string) => p === root || p.startsWith(root + path.sep)
   const resolved = path.resolve(repoRoot, rel)
-  const root = path.resolve(repoRoot)
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) return null
-  return resolved
+  if (!within(resolved, path.resolve(repoRoot))) return null
+  try {
+    // A link committed to the repo can point anywhere on this machine, and what it holds would go to the model.
+    const real = await fsp.realpath(resolved)
+    return within(real, await fsp.realpath(repoRoot)) ? real : null
+  } catch {
+    return resolved // not there; reading it says so
+  }
 }
 
 function globToRegExp(glob: string): RegExp {
-  // Minimal glob: ** -> any depth, * -> within segment, ? -> one char.
+  // Minimal glob: ** -> any depth, * -> within segment, ? -> one char, {a,b} -> either.
+  // Without a slash it matches by name at any depth, as in ripgrep.
+  if (!glob.includes('/')) glob = '**/' + glob
   let re = ''
+  let braces = 0
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i]
     if (c === '*') {
       if (glob[i + 1] === '*') {
-        re += '.*'
         i++
-        if (glob[i + 1] === '/') i++
+        if (glob[i + 1] === '/') {
+          re += '(?:.*/)?'
+          i++
+        } else re += '.*'
       } else {
         re += '[^/]*'
       }
     } else if (c === '?') re += '[^/]'
+    else if (c === '{' && glob.includes('}', i)) {
+      re += '(?:'
+      braces++
+    } else if (c === '}' && braces > 0) {
+      re += ')'
+      braces--
+    } else if (c === ',' && braces > 0) re += '|'
     else if ('.+^${}()|[]\\'.includes(c)) re += '\\' + c
     else re += c
   }
-  return new RegExp('^' + re + '$')
+  return new RegExp('^' + re + ')'.repeat(braces) + '$')
 }
 
-async function* walk(dir: string, root: string): AsyncGenerator<string> {
+/** Every file below `dir`, as the model and git write paths: with forward slashes, on Windows too. */
+async function* walk(dir: string, prefix = ''): AsyncGenerator<string> {
   let entries: fs.Dirent[]
   try {
     entries = await fsp.readdir(dir, { withFileTypes: true })
@@ -65,9 +84,9 @@ async function* walk(dir: string, root: string): AsyncGenerator<string> {
   for (const e of entries) {
     if (e.isDirectory()) {
       if (IGNORE_DIRS.has(e.name)) continue
-      yield* walk(path.join(dir, e.name), root)
+      yield* walk(path.join(dir, e.name), `${prefix}${e.name}/`)
     } else if (e.isFile()) {
-      yield path.relative(root, path.join(dir, e.name))
+      yield prefix + e.name
     }
   }
 }
@@ -89,7 +108,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
 
   const readFile = tool(
     async ({ path: rel, startLine, endLine }) => {
-      const abs = insideRepo(repoRoot, rel)
+      const abs = await insideRepo(repoRoot, rel)
       if (!abs) return `Refused: "${rel}" is outside the repository.`
       if (!filesRead.has(rel) && filesRead.size >= ctx.maxFiles) {
         return `Investigation budget reached (${ctx.maxFiles} files). Summarize with what you already have, then call the submit tool.`
@@ -134,7 +153,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
       }
       const globRe = glob ? globToRegExp(glob) : null
       const hits: string[] = []
-      for await (const rel of walk(repoRoot, repoRoot)) {
+      for await (const rel of walk(repoRoot)) {
         if (globRe && !globRe.test(rel)) continue
         let text: string
         try {
@@ -171,7 +190,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
     async ({ pattern }) => {
       const globRe = globToRegExp(pattern)
       const hits: string[] = []
-      for await (const rel of walk(repoRoot, repoRoot)) {
+      for await (const rel of walk(repoRoot)) {
         if (globRe.test(rel)) hits.push(rel)
         if (hits.length >= MAX_GLOB_HITS) break
       }
@@ -187,7 +206,7 @@ export function buildInvestigation(ctx: InvestigationContext): Investigation {
 
   const ls = tool(
     async ({ dir }) => {
-      const abs = insideRepo(repoRoot, dir || '.')
+      const abs = await insideRepo(repoRoot, dir || '.')
       if (!abs) return `Refused: "${dir}" is outside the repository.`
       let entries: fs.Dirent[]
       try {

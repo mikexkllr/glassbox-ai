@@ -17,7 +17,9 @@ src/
 ├── main/                       Node side. Full fs/git/network access.
 │   ├── agent/
 │   │   ├── agent.ts            the deepagents run loop: overview, section, chat, review
-│   │   ├── model.ts            provider factory — anthropic | opencodezen | ollama | bedrock | vertex
+│   │   ├── model.ts            provider factory, driven by the PROVIDERS table in shared/types.ts
+│   │   ├── catalog.ts          "Load models", and whether a local server (Ollama, Splash, LM Studio) is up
+│   │   ├── opencode.ts         which protocol the OpenCode gateways serve a model on
 │   │   ├── language.ts         which language lessons are written in
 │   │   ├── tutor.ts            Glint: one streamed model call per question (§9)
 │   │   ├── tutor-prompt.ts     what Glint may and may not say — pure, so it's tested
@@ -317,7 +319,8 @@ vaults and chests now reset with the sections.
 - **The 43 components.** Keeping `rewarded` as a same-shaped derived view meant zero
   call-site churn.
 - **Coins, XP, level, streak, achievements, cosmetics, SRS deck, speedrun bests.**
-  Account-level by design.
+  Account-level by design. The deck's schedules are filed per walkthrough, though: card ids like
+  `sec-auth:q1` repeat from one course to the next.
 - **Per-user profiles.** Still one profile per machine — the scope added here is per
   walkthrough, not per person. That remains open.
 
@@ -397,8 +400,9 @@ back as agent events on scope `tutor:<id>`.
 - **Hints until you've answered.** The prompt carries the right answer marked "for you only" plus a
   hard no-spoiler rule while `screen.answered` is false. It's a prompt, not a guarantee.
 - **Repository text is data.** Code goes in fenced and labelled as such, and is capped in size.
-- **Nothing outlives the screen.** Closing the panel or moving on cancels the call; there is also a
-  90 s timeout. Errors are translated by `explainError` and can be retried.
+- **Nothing outlives the lesson.** The conversation belongs to the player, not the panel: close the
+  panel or go to the next screen and the reply keeps arriving. Stop, leaving the lesson and a 90 s
+  timeout cancel the call. Errors are translated by `explainError` and can be retried.
 - **"Look in the repo"** hands the question to the slow path, the full agent (`askWhy`).
 
 ## 10. Tests

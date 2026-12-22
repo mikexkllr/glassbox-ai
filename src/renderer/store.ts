@@ -1,8 +1,9 @@
-import { say } from './lib/i18n'
+import { say, strings } from './lib/i18n'
+import { explainError } from './lib/errors'
 import { create } from 'zustand'
 import * as Sentry from '@sentry/electron/renderer'
 import { useGame } from './game/store'
-import { CODEBASE_TOPIC } from '@shared/types'
+import { CODEBASE_TOPIC, sessionKeyOf } from '@shared/types'
 import type {
   AgentEvent,
   BranchInfo,
@@ -22,12 +23,15 @@ let _toastSeq = 0
 
 export interface SelfCheckResult {
   guess: string
-  score: ScoreResult
+  /** null when the model couldn't be reached; `noScore` says why. */
+  score: ScoreResult | null
+  noScore?: string
 }
 
 export interface ChallengeResult {
   code: string
-  score: ScoreResult
+  score: ScoreResult | null
+  noScore?: string
   hintsUsed: number
 }
 
@@ -156,16 +160,6 @@ interface State {
   handleAgentEvent: (e: AgentEvent) => void
 }
 
-function sessionKeyOf(diff: DiffSummary): string {
-  // Bind the cached walkthrough to the exact endpoint commits, not just the
-  // (movable) branch names — so moving or switching a branch yields a fresh
-  // walkthrough instead of re-serving a stale or cross-loaded one. Topic
-  // journeys additionally key on the question, so different questions about
-  // the same commit get their own walkthroughs.
-  const base = `${diff.repoPath}::${diff.base}::${diff.feature}::${diff.baseSha}::${diff.featureSha}`
-  return diff.mode === 'topic' ? `${base}::topic::${diff.topic ?? ''}` : base
-}
-
 function persist(get: () => State) {
   const s = get()
   if (!s.diff) return
@@ -183,7 +177,7 @@ function persist(get: () => State) {
     updatedAt: Date.now()
   }).catch((e) => {
     Sentry.captureException(e, { extra: { scope: 'saveSession' } })
-    get().addToast('Could not save your progress — check free disk space.')
+    get().addToast(say('Could not save your progress — check free disk space.', 'Dein Fortschritt ließ sich nicht speichern — prüf den freien Speicherplatz.'))
   })
 }
 
@@ -196,6 +190,26 @@ function defaultFeature(branches: BranchInfo[], current: string, base: string): 
 }
 
 export const useStore = create<State>((set, get) => {
+  // Generating takes minutes. By the time a result lands the reader may have
+  // opened another course or thrown this one away, and ids like "sec-auth"
+  // repeat across courses — so whoever waits for a result checks first whether
+  // it still belongs to what's open.
+  let discarded = 0
+  const trackCourse = (diff: DiffSummary): (() => boolean) => {
+    const key = sessionKeyOf(diff)
+    const before = discarded
+    return () => {
+      const now = get().diff
+      return discarded === before && !!now && sessionKeyOf(now) === key
+    }
+  }
+
+  // The branch picker says so itself when its own fetch failed.
+  const mentionLocalOnly = (diff: DiffSummary) => {
+    if (!diff.localOnly || get().fetchError) return
+    get().addToast(say("Couldn't reach origin, so this course uses the code already on your machine.", 'origin war nicht erreichbar — der Kurs nimmt den Stand, der schon auf deinem Rechner liegt.'))
+  }
+
   // Shared journey entry: restore any cached session for this exact diff/topic
   // and switch to the walkthrough screen.
   const enterJourney = async (diff: DiffSummary) => {
@@ -222,6 +236,7 @@ export const useStore = create<State>((set, get) => {
       findings: saved?.findings ?? [],
       live: {},
       chatHistory: [],
+      chatBusy: false,
       openSections: {},
       slideIndex: 0,
       selfCheckResults: {},
@@ -272,7 +287,7 @@ export const useStore = create<State>((set, get) => {
   toasts: [],
   addToast(message) {
     const id = String(++_toastSeq)
-    set((s) => ({ toasts: [...s.toasts, { id, message: message.slice(0, 120) }] }))
+    set((s) => ({ toasts: [...s.toasts, { id, message: message.slice(0, 200) }] }))
     setTimeout(() => get().dismissToast(id), 6000)
   },
   dismissToast(id) {
@@ -311,8 +326,11 @@ export const useStore = create<State>((set, get) => {
       // already local. The fetch then lands in the background and re-lists.
       const { branches, current, defaultBase } = await window.glassbox.listBranches(repoPath, false)
       set({ branches, feature: defaultFeature(branches, current, defaultBase), base: defaultBase })
+      if (branches.length === 0)
+        set({ error: say('This repository has no commits yet. Make the first one, then pick it again.', 'In diesem Repo gibt es noch keine Commits. Mach den ersten und wähl es dann nochmal aus.') })
     } catch (e) {
-      set({ error: say(`Not a git repo or no branches: ${(e as Error).message}`, `Kein Git-Repo oder keine Branches: ${(e as Error).message}`) })
+      const why = explainError(e, strings())
+      set({ error: say(`Not a git repo or no branches: ${why}`, `Kein Git-Repo oder keine Branches: ${why}`) })
       return
     }
     void get().refreshBranches(true)
@@ -328,7 +346,7 @@ export const useStore = create<State>((set, get) => {
       // this result belongs to the old one and must not overwrite the new list.
       if (get().repoPath !== repoPath) {
         set({ fetchingBranches: false })
-        return
+        return void get().refreshBranches(doFetch) // the new one was turned away while this ran
       }
       // Only fall back to defaults when the picked branch vanished (deleted,
       // pruned) — a refresh must never silently re-point a deliberate choice.
@@ -343,7 +361,9 @@ export const useStore = create<State>((set, get) => {
         fetchingBranches: false
       })
     } catch (e) {
-      set({ fetchingBranches: false, fetchError: (e as Error).message })
+      set({ fetchingBranches: false })
+      if (get().repoPath !== repoPath) return void get().refreshBranches(doFetch)
+      set({ fetchError: explainError(e, strings()) })
     }
   },
 
@@ -368,11 +388,11 @@ export const useStore = create<State>((set, get) => {
     set({ busyDiff: true, error: null })
     try {
       const saved = await window.glassbox.loadSession(key)
-      if (!saved?.diff) throw new Error('That course could not be opened. Start it again from its repository.')
+      if (!saved?.diff) throw new Error(say('That course could not be opened. Start it again from its repository.', 'Dieser Kurs lässt sich nicht öffnen. Starte ihn aus seinem Repository neu.'))
       await enterJourney(saved.diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'resumeCourse' } })
-      set({ busyDiff: false, error: (e as Error).message })
+      set({ busyDiff: false, error: explainError(e, strings()) })
     }
   },
   setTopic(t) {
@@ -393,10 +413,11 @@ export const useStore = create<State>((set, get) => {
         set({ busyDiff: false, error: say(`No changes between ${base} and ${feature}.`, `Keine Unterschiede zwischen ${base} und ${feature}.`) })
         return
       }
+      mentionLocalOnly(diff)
       await enterJourney(diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'startWalkthrough' } })
-      set({ busyDiff: false, error: (e as Error).message })
+      set({ busyDiff: false, error: explainError(e, strings()) })
     }
   },
 
@@ -411,10 +432,11 @@ export const useStore = create<State>((set, get) => {
     set({ busyDiff: true, error: null })
     try {
       const diff = await window.glassbox.computeTopicSnapshot(repoPath, topic, base)
+      mentionLocalOnly(diff)
       await enterJourney(diff)
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'startTopicJourney' } })
-      set({ busyDiff: false, error: (e as Error).message })
+      set({ busyDiff: false, error: explainError(e, strings()) })
     }
   },
 
@@ -422,25 +444,30 @@ export const useStore = create<State>((set, get) => {
   async ensureOverview() {
     const { diff } = get()
     if (!diff) return
+    const stillOpen = trackCourse(diff)
     // Clear any stale error so the spinner shows immediately when retrying.
     set((s) => ({ live: { ...s.live, overview: { status: 'Starting…', trail: [], busy: true, error: undefined } } }))
     try {
       const overview = await window.glassbox.generateOverview(diff)
-      set({ overview })
+      // Left and reopened meanwhile? Then two runs are racing, and the first one to land is in use.
+      if (!stillOpen() || get().overview) return
+      set((s) => ({ overview, live: { ...s.live, overview: { status: '', trail: [], busy: false } } }))
       persist(get)
     } catch (e) {
       const err = e as Error
       Sentry.captureException(err, { extra: { scope: 'overview' } })
-      get().addToast(`Overview failed: ${err.message}`)
+      if (!stillOpen() || get().overview) return
+      const why = explainError(err, strings())
+      get().addToast(say(`Overview failed: ${why}`, `Der Überblick hat nicht geklappt: ${why}`))
       set((s) => ({
-        live: { ...s.live, overview: { ...(s.live.overview ?? { status: '', trail: [] }), busy: false, error: err.message } }
+        live: { ...s.live, overview: { ...(s.live.overview ?? { status: '', trail: [] }), busy: false, error: why } }
       }))
     }
   },
 
   backToOnboarding() {
     useGame.getState().setScope('')
-    set({ screen: 'onboarding', diff: null, overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], chatContext: null, openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
+    set({ screen: 'onboarding', diff: null, overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], chatBusy: false, chatContext: null, openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
   },
 
   // Discard the cached AI walkthrough for the current branches and re-run it.
@@ -449,7 +476,8 @@ export const useStore = create<State>((set, get) => {
     // The old sections are gone, so their play state must go too — the agent
     // reuses ids like "sec-auth"/"q1", which would otherwise land pre-solved.
     useGame.getState().clearScope()
-    set({ overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
+    discarded++
+    set({ overview: null, sections: {}, walked: [], findings: [], live: {}, chatHistory: [], chatBusy: false, openSections: {}, slideIndex: 0, selfCheckResults: {}, challengeResults: {} })
     persist(get) // overwrite the cached session so a reopen also regenerates
     await get().ensureOverview()
   },
@@ -458,6 +486,7 @@ export const useStore = create<State>((set, get) => {
   // return to onboarding. (The game profile is reset separately by the caller.)
   resetAll() {
     if (get().diff) {
+      discarded++
       set({ overview: null, sections: {}, walked: [], findings: [] })
       persist(get)
     }
@@ -469,22 +498,29 @@ export const useStore = create<State>((set, get) => {
     if (!diff) return
     if (sections[plan.id]) return
     if (live[plan.id]?.busy) return
+    const stillOpen = trackCourse(diff)
     // Clear any stale error so the spinner shows immediately when retrying.
     set((s) => ({ live: { ...s.live, [plan.id]: { status: 'Starting…', trail: [], busy: true, error: undefined } } }))
     try {
       const section = await window.glassbox.generateSection(diff, plan)
-      set((s) => ({ sections: { ...s.sections, [plan.id]: section } }))
+      if (!stillOpen() || get().sections[plan.id]) return
+      set((s) => ({
+        sections: { ...s.sections, [plan.id]: section },
+        live: { ...s.live, [plan.id]: { status: '', trail: [], busy: false } }
+      }))
       persist(get)
     } catch (e) {
       const err = e as Error
       // No section title here: it is written by the model from the user's own
       // code, and telemetry should not carry anything out of their repository.
       Sentry.captureException(err, { extra: { scope: 'section' } })
-      get().addToast(`"${plan.title}" failed: ${err.message}`)
+      if (!stillOpen() || get().sections[plan.id]) return
+      const why = explainError(err, strings())
+      get().addToast(say(`"${plan.title}" failed: ${why}`, `„${plan.title}“ hat nicht geklappt: ${why}`))
       set((s) => ({
         live: {
           ...s.live,
-          [plan.id]: { ...(s.live[plan.id] ?? { status: '', trail: [] }), busy: false, error: err.message }
+          [plan.id]: { ...(s.live[plan.id] ?? { status: '', trail: [] }), busy: false, error: why }
         }
       }))
     }
@@ -550,19 +586,22 @@ export const useStore = create<State>((set, get) => {
   async sendChat(q) {
     const { diff, chatHistory, chatContext } = get()
     if (!diff || !q.trim()) return
-    const history = [...chatHistory, { role: 'user' as const, content: q }]
-    set({ chatHistory: history, chatBusy: true })
+    const asked: ChatMessage = { role: 'user', content: q }
+    set({ chatHistory: [...chatHistory, asked], chatBusy: true })
     set((s) => ({ live: { ...s.live, chat: { status: 'Looking into it…', trail: [], busy: true } } }))
     try {
       const { answer, trail } = await window.glassbox.chat(diff, chatHistory, q, chatContext ?? undefined)
+      // The conversation was cleared (another course, a fresh start): nobody is waiting for this.
+      if (!get().chatHistory.includes(asked)) return
       set((s) => ({
         chatHistory: [...s.chatHistory, { role: 'assistant', content: answer, trail }],
         chatBusy: false
       }))
     } catch (e) {
       Sentry.captureException(e, { extra: { scope: 'chat' } })
+      if (!get().chatHistory.includes(asked)) return
       set((s) => ({
-        chatHistory: [...s.chatHistory, { role: 'assistant', content: `Sorry — ${(e as Error).message}` }],
+        chatHistory: [...s.chatHistory, { role: 'assistant', content: say('Sorry — ', 'Das ging schief: ') + explainError(e, strings()) }],
         chatBusy: false
       }))
     }
@@ -572,15 +611,17 @@ export const useStore = create<State>((set, get) => {
     // Streamed words go straight to whoever asked (the tutor listens itself);
     // through here they'd re-render the whole app once per token.
     if (e.kind === 'token') return
+    const { diff } = get()
+    if (!diff || (e.course && e.course !== sessionKeyOf(diff))) return
     set((s) => {
-      const cur = s.live[e.scope] ?? { status: '', trail: [], busy: true }
+      // Only for what was started here. A run from before "Regenerate" still
+      // reports in, and would mark a section as busy that nobody is building.
+      const cur = s.live[e.scope]
+      if (!cur) return s
       const next: LiveScope = { ...cur }
       if (e.kind === 'status') next.status = e.message
       else if (e.kind === 'tool') next.trail = [...cur.trail, e.entry]
-      else if (e.kind === 'done') {
-        next.busy = false
-        next.status = ''
-      } else if (e.kind === 'error') {
+      else if (e.kind === 'error') {
         next.busy = false
         next.error = e.message
         // These errors may already be captured in ensureSection/ensureOverview catch blocks,

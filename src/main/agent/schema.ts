@@ -379,7 +379,23 @@ export const overviewSchema = z.object({
     .describe('The guess-first architecture warm-up the reader plays before any section. Omit only if you truly could not form a big-picture model.'),
   sections: z
     .array(sectionPlan)
+    .min(1, 'A course needs at least one section.')
     .describe('A logical breakdown of the change into walkthrough sections, top-down.')
 })
 
 export type OverviewPayload = z.infer<typeof overviewSchema>
+
+/** Progress, content and status are all kept by section id, next to these ids of the app's own. */
+const TAKEN = ['overview', 'warmup', 'practice', 'finale', 'chat', 'review', 'score', 'assess']
+
+/** Gives every section an id to itself: models reuse them, or call the first one "overview". */
+export function withOwnIds<T extends { id: string }>(sections: T[]): T[] {
+  const used = new Set(TAKEN)
+  return sections.map((p) => {
+    const base = p.id.trim() || 'section'
+    let id = base
+    for (let n = 2; used.has(id); n++) id = `${base}-${n}`
+    used.add(id)
+    return { ...p, id }
+  })
+}

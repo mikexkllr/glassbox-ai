@@ -27,8 +27,9 @@ a model provider you choose. Worth knowing, in plain terms:
   file. The same applies where there is no keychain at all, as on some Linux
   setups.
 - **Your code** goes to the provider you configured, and nowhere else. Choose
-  Ollama and it never leaves the machine. Generated walkthroughs are cached in
-  the same data directory, also owner-only, because they quote your source.
+  Ollama or Splash and it never leaves the machine. Generated walkthroughs are
+  cached in the same data directory, also owner-only, because they quote your
+  source.
 - **Git access is read-only.** The agent reads the feature branch through a
   throwaway worktree; it never writes to your repository.
 - **Crash reporting is opt-in** and off unless you turn it on. When on, it

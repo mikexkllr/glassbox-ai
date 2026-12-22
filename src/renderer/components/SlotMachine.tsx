@@ -43,7 +43,7 @@ export default function SlotMachine() {
       if (sfxOn) play('wrong')
     }
     if (win > 0) {
-      const got = award(win, { reason: 'slots', sound: 'jackpot', confetti: win >= 100 })
+      const got = award(win, { reason: tr('slots'), sound: 'jackpot', confetti: win >= 100 })
       pushFx({ kind: 'jackpot' })
       setMsg({ text: `${text}  +${got}🪙`, tone })
     } else {

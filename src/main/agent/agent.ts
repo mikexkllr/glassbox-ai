@@ -9,6 +9,7 @@ import {
   scoreSchema,
   reviewSchema,
   findingAssessmentSchema,
+  withOwnIds,
   type OverviewPayload,
   type SectionPayload,
   type ScorePayload,
@@ -266,7 +267,7 @@ ${ARCH_BRIEF}`
   emit({ kind: 'done', scope })
   const overview = captured as Overview
   // Models like to number a list they're asked to order; the path numbers it too.
-  return { ...overview, sections: overview.sections.map((p) => ({ ...p, title: unnumbered(p.title) })) }
+  return { ...overview, sections: withOwnIds(overview.sections).map((p) => ({ ...p, title: unnumbered(p.title) })) }
 }
 
 // ---------------------------------------------------------------------------
@@ -446,7 +447,7 @@ Judge generously but honestly. Reward genuine understanding and good intuition e
   const res: any = await agent.invoke({ messages: [{ role: 'user', content: prompt }] }, { recursionLimit: 24 })
   emit({ kind: 'done', scope })
   if (!captured) {
-    return { score: 50, verdict: 'Got it.', good: 'You engaged with it.', missing: extractText(res.messages).slice(0, 200) }
+    throw new Error(`The model did not submit a score. It said:\n${extractText(res.messages).slice(0, 500)}`)
   }
   return captured as ScoreResult
 }
@@ -487,7 +488,7 @@ Read the actual code around there with the repo_* tools. Decide, honestly, wheth
   const res: any = await agent.invoke({ messages: [{ role: 'user', content: prompt }] }, { recursionLimit: 28 })
   emit({ kind: 'done', scope })
   if (!captured) {
-    return { score: 40, verdict: 'Noted.', reasoning: extractText(res.messages).slice(0, 200), severity: 'question' }
+    throw new Error(`The model did not submit a verdict. It said:\n${extractText(res.messages).slice(0, 500)}`)
   }
   return captured as FindingAssessment
 }

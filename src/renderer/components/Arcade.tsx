@@ -120,7 +120,7 @@ const QUESTS: Quest[] = [
   { id: 'chest1', label: 'Open a mastery chest', emoji: '🧰', goal: 1, reward: 60, progress: (g) => g.countPrefix('chest:') },
   { id: 'combo5', label: 'Hit a 5× combo', emoji: '🔥', goal: 5, reward: 50, progress: (g) => g.bestCombo },
   { id: 'spin5', label: 'Spin the slots 5×', emoji: '🎰', goal: 5, reward: 40, progress: (g) => g.spins },
-  { id: 'review5', label: 'Review 5 cards', emoji: '🔁', goal: 5, reward: 45, progress: (g) => Object.keys(g.srs).length },
+  { id: 'review5', label: 'Review 5 cards', emoji: '🔁', goal: 5, reward: 45, progress: (g) => Object.values(g.srs).flatMap(Object.keys).length },
   { id: 'bug3', label: 'Catch 3 golden bugs', emoji: '🐞', goal: 3, reward: 60, progress: (g) => g.bugsCaught },
   { id: 'boost1', label: 'Activate a power-up', emoji: '⚡', goal: 1, reward: 30, progress: (g) => (g.achievements.includes('juiced') ? 1 : 0) }
 ]
@@ -152,7 +152,7 @@ function Quests() {
             </div>
             <button
               disabled={!done || claimed}
-              onClick={() => rewardOnce(`quest:${q.id}`, q.reward, { reason: 'quest!', sound: 'levelup', confetti: true })}
+              onClick={() => rewardOnce(`quest:${q.id}`, q.reward, { reason: tr('quest!'), sound: 'levelup', confetti: true })}
               className={cn(
                 'no-drag rounded-lg px-3 py-1.5 text-[12px] font-bold',
                 claimed ? 'text-ink-600' : done ? 'bg-glass-accent2 text-ink-950 hover:brightness-110' : 'bg-ink-800 text-ink-600'

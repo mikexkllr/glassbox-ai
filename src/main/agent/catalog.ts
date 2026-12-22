@@ -5,7 +5,11 @@ export interface ModelList {
   ok: boolean
   models: string[]
   message?: string
+  /** Nothing is listening at the endpoint, as opposed to it answering badly. */
+  unreachable?: boolean
 }
+
+const UNREACHABLE = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH'])
 
 const TIMEOUT = AbortSignal.timeout.bind(null, 8000)
 
@@ -96,6 +100,28 @@ export async function listModels(settings: Settings): Promise<ModelList> {
         }
     }
   } catch (e) {
+    // fetch reports a closed port as a bare "fetch failed"; the reason is on `cause`.
+    const code = (e as { cause?: { code?: string } }).cause?.code
+    if (spec.group === 'local' && code && UNREACHABLE.has(code)) {
+      return { ok: false, models: [], unreachable: true, message: `Can't reach ${spec.label} at ${base}. Is it running?` }
+    }
     return { ok: false, models: [], message: `${spec.label}: ${(e as Error).message}` }
   }
+}
+
+/**
+ * What is wrong with the local server the settings point at, in words, or null.
+ * A cloud provider is simply there; a local one is there if the reader started
+ * it, with the model they started it with. Only clear-cut problems count — a
+ * slow or unusual catalog must not stop a request that would have worked.
+ */
+export async function localServerProblem(settings: Settings): Promise<string | null> {
+  const spec = PROVIDERS[settings.provider]
+  if (spec.group !== 'local' || !spec.keyless) return null
+  const { ok, models, unreachable, message } = await listModels(settings)
+  if (unreachable) return message ?? null
+  if (ok && spec.fixedModels && models.length && settings.model && !models.includes(settings.model)) {
+    return `${spec.label} is serving ${models.join(', ')}, not ${settings.model}. Pick it in Settings with Load models.`
+  }
+  return null
 }

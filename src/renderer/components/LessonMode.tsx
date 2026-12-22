@@ -48,7 +48,7 @@ export default function LessonMode({
       .filter((e) => e.file === chunk.file && e.line >= chunk.startLine && e.line <= chunk.endLine)
       .sort((a, b) => a.line - b.line)) {
       out.push({
-        kind: `${e.kind} · line ${e.line}`,
+        kind: tr('{0} · line {1}', e.kind, e.line),
         title: e.symbol,
         body: depth === 'gist' ? e.gist : e.deep,
         line: e.line,
@@ -78,7 +78,10 @@ export default function LessonMode({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' || e.key === 'Enter') next()
+      if (e.key === 'ArrowRight' || e.key === 'Enter') {
+        e.preventDefault() // else Enter also presses the "Next" button just clicked, and a step is skipped
+        next()
+      }
       else if (e.key === 'ArrowLeft') back()
       else if (e.key === 'Escape') onClose()
     }

@@ -1,4 +1,5 @@
-import { tr } from '../lib/i18n'
+import { strings, tr } from '../lib/i18n'
+import { explainError } from '../lib/errors'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { SelfCheck as SelfCheckType, ScoreResult } from '@shared/types'
@@ -25,25 +26,27 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
   const [guess, setGuess] = useState(saved?.guess ?? '')
   const [scoring, setScoring] = useState(false)
   const [score, setScore] = useState<ScoreResult | null>(saved?.score ?? null)
+  const [noScore, setNoScore] = useState(saved?.noScore)
 
   const submitGuess = async (e: React.MouseEvent) => {
     if (!diff || !guess.trim()) return
     setScoring(true)
     if (sfxOn) play('whoosh')
-    let res: ScoreResult
+    let res: ScoreResult | null = null
+    let why: string | undefined
     try {
       res = await window.glassbox.scoreAnswer(diff, check.prompt, check.answer, guess)
-      // Base for engaging + bonus scaled by how good the answer was.
-      const base = rewardOnce(`selfcheck:${sectionId}`, 10, { reason: tr('good interaction') })
       const bonus = Math.round(res.score / 4) // up to +25
       if (bonus > 0) award(bonus, { x: e.clientX, y: e.clientY, reason: `${res.score}/100`, sound: 'coin', confetti: res.score >= 90 })
       if (res.score >= 90) unlock('big_brain')
-      void base
-    } catch {
-      res = { score: 50, verdict: tr('Nice try!'), good: tr('You engaged with it.'), missing: tr('Could not reach the model.') }
+    } catch (err) {
+      why = explainError(err, strings())
     }
+    // For engaging, graded or not: the section's chest waits for this one.
+    rewardOnce(`selfcheck:${sectionId}`, 10, { reason: tr('good interaction') })
     setScore(res)
-    setSelfCheckResult(sectionId, { guess, score: res })
+    setNoScore(why)
+    setSelfCheckResult(sectionId, { guess, score: res, noScore: why })
     setScoring(false)
     setPhase('revealed')
   }
@@ -79,6 +82,7 @@ export default function SelfCheck({ check, sectionId }: { check: SelfCheckType; 
         </>
       ) : (
         <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
+          {noScore && <p className="text-[12.5px] text-glass-warm">{tr('No score this time. {0}', noScore)}</p>}
           {score && (
             <div className="rounded-lg border border-ink-700 bg-ink-900 p-3">
               <div className="mb-1 flex items-center gap-2">

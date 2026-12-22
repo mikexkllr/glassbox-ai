@@ -20,7 +20,8 @@ import PRWrapped from './PRWrapped'
 import DataFlow from './DataFlow'
 import GoldenBug from './GoldenBug'
 import { cn } from '../lib/files'
-import { useSay } from '../lib/i18n'
+import { tr, useSay } from '../lib/i18n'
+import { CODEBASE_TOPIC } from '@shared/types'
 
 const VIEW_LABEL = {
   guided: { label: ['🎓 Learn', '🎓 Lernen'], title: ['Lessons: predict, check, repeat — one idea per screen', 'Lektionen: raten, prüfen, wiederholen — eine Idee pro Bildschirm'] },
@@ -91,7 +92,7 @@ export default function Walkthrough() {
         <div className="text-[13px] font-semibold text-white">Glassbox</div>
         {diff && (
           <div className="hidden max-w-[300px] truncate font-mono text-[11.5px] text-ink-600 xl:block">
-            {diff.mode === 'topic' ? <>🧭 “{diff.topic}”</> : <>{diff.base} → {diff.feature}</>}
+            {diff.mode === 'topic' ? <>🧭 “{diff.topic === CODEBASE_TOPIC ? tr(CODEBASE_TOPIC) : diff.topic}”</> : <>{diff.base} → {diff.feature}</>}
           </div>
         )}
         <div className="ml-auto flex items-center gap-2">
