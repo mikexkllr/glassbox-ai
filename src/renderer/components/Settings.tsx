@@ -367,15 +367,26 @@ export default function SettingsModal() {
             className="no-drag mt-0.5 h-4 w-4"
           />
           <span>
-            <span className="text-[13px] font-medium text-gray-200">{say('Anonymous crash reporting', 'Anonyme Absturzberichte')}</span>
+            <span className="text-[13px] font-medium text-gray-200">{say('Crash reporting', 'Absturzberichte')}</span>
             <span className="mt-0.5 block text-[11px] text-ink-600">
               {say(
-                'Send error reports to Sentry so we can find and fix bugs. No code content or API keys are ever included.',
-                'Schickt Fehlerberichte an Sentry, damit wir Fehler finden und beheben können. Nie mit Code oder API-Schlüsseln.'
+                'Send error reports to Sentry so we can find and fix bugs. Never adds your code or API keys, but an error message can mention a file path. Turning it off fully applies after a restart.',
+                'Schickt Fehlerberichte an Sentry, damit wir Fehler finden und beheben können. Code und API-Schlüssel werden nie beigefügt, eine Fehlermeldung kann aber einen Dateipfad nennen. Ausschalten wirkt vollständig nach einem Neustart.'
               )}
             </span>
           </span>
         </label>
+
+        {!!draft.aiConsent?.length && (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-ink-700 bg-ink-850/40 p-3">
+            <span className="text-[11px] text-ink-600">
+              {say('You allowed Glassbox to send code to an AI provider.', 'Du hast erlaubt, dass Glassbox Code an einen KI-Anbieter sendet.')}
+            </span>
+            <button onClick={() => set({ aiConsent: [] })} className="no-drag flex-none rounded-lg border border-ink-700 px-3 py-1.5 text-[12px] hover:border-ink-600">
+              {say('Withdraw', 'Zurücknehmen')}
+            </button>
+          </div>
+        )}
 
         {test && (
           <div className={`mb-3 rounded-lg px-3 py-2 text-[12.5px] ${test.ok ? 'bg-glass-add/15 text-glass-add' : 'bg-glass-del/15 text-glass-del'}`}>

@@ -1,6 +1,7 @@
 import { CHROME_DE } from './chrome-de'
 import { resolveLanguage, type ArchFacet, type LearnerLevel, type TutorIntent } from '@shared/types'
 import { useStore } from '../store'
+import { STORE_BUILD } from './build'
 
 export type Lang = 'en' | 'de'
 
@@ -244,6 +245,7 @@ export interface Strings {
   tutorStopped: string
   tutorThinking: string
   tutorFailed: string
+  errDeclined: string
   errKey: string
   errBusy: string
   errOffline: string
@@ -486,6 +488,7 @@ const en: Strings = {
   tutorStopped: 'Stopped.',
   tutorThinking: 'Thinking…',
   tutorFailed: "I couldn't answer that",
+  errDeclined: 'Nothing was sent. To get lessons, allow sharing code with your AI provider, or choose a local model in Settings.',
   errKey: 'Your AI provider rejected the API key. Check it under ••• → Settings.',
   errBusy: 'Your AI provider is busy or your quota is used up. Wait a minute and try again.',
   errOffline: "Can't reach your AI provider. Check your internet connection and try again.",
@@ -728,6 +731,7 @@ const de: Strings = {
   tutorStopped: 'Angehalten.',
   tutorThinking: 'Ich denke nach…',
   tutorFailed: 'Das konnte ich nicht beantworten',
+  errDeclined: 'Es wurde nichts gesendet. Für Lektionen erlaube, Code an deinen KI-Anbieter zu senden, oder wähle in den Einstellungen ein lokales Modell.',
   errKey: 'Dein KI-Anbieter hat den API-Schlüssel abgelehnt. Prüf ihn unter ••• → Einstellungen.',
   errBusy: 'Dein KI-Anbieter ist überlastet oder dein Kontingent ist aufgebraucht. Warte kurz und versuch es nochmal.',
   errOffline: 'Dein KI-Anbieter ist nicht erreichbar. Prüf deine Internetverbindung und versuch es nochmal.',
@@ -765,7 +769,21 @@ const sayIn =
   (en, de) =>
     lang === 'de' ? de : en
 
+/** Slot machine wording and what the Mac App Store build says instead, in English and German. See build.ts. */
+const NO_SLOTS: Record<string, [string, string]> = {
+  'Insight Slots': ['Insights', 'Erkenntnisse'],
+  'pull the lever · lock in the jackpot 💎': ['reveal it · then fill the blank 💎', 'aufdecken · dann Lücke füllen 💎'],
+  '🎰 PULL to reveal insight (+{0}🪙)': ['💡 Reveal insight (+{0}🪙)', '💡 Erkenntnis aufdecken (+{0}🪙)'],
+  '🔒 Lock in the jackpot — fill the blank': ['🔒 Fill the blank', '🔒 Füll die Lücke'],
+  'JACKPOT — you got it 💎': ['you got it 💎', 'geschafft 💎'],
+  '🎰 Cash out your verdict': ['✨ Get your verdict', '✨ Hol dir dein Urteil'],
+  '🎰 Mint your verdict': ['✨ Get your verdict', '✨ Hol dir dein Urteil'],
+  '🎲 Drafting your review…': ['✨ Drafting your review…', '✨ Dein Review entsteht…'],
+  '🎰 Pull the lever — draft review (−{0}🪙)': ['✨ Draft review (−{0}🪙)', '✨ Review schreiben (−{0}🪙)']
+}
+
 /** Text around the lessons (arcade, shop, games), looked up by its English wording. See chrome-de.ts. */
 export function tr(en: string, ...values: Array<string | number>): string {
-  return say(en, CHROME_DE[en] ?? en).replace(/\{(\d)\}/g, (_, i) => String(values[Number(i)] ?? ''))
+  const [plain, dePlain] = (STORE_BUILD && NO_SLOTS[en]) || [en, CHROME_DE[en] ?? en]
+  return say(plain, dePlain).replace(/\{(\d)\}/g, (_, i) => String(values[Number(i)] ?? ''))
 }

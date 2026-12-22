@@ -1,3 +1,4 @@
+import { AI_DECLINED } from '@shared/types'
 import type { Strings } from './i18n'
 
 /** Electron wraps a failed call in plumbing nobody should have to read. */
@@ -12,8 +13,9 @@ export function cleanError(e: unknown): string {
 }
 
 /** Providers answer with JSON and status codes; say what it means and what to do. */
-export function explainError(e: unknown, s: Pick<Strings, 'errKey' | 'errBusy' | 'errOffline' | 'errNoLesson'>): string {
+export function explainError(e: unknown, s: Pick<Strings, 'errDeclined' | 'errKey' | 'errBusy' | 'errOffline' | 'errNoLesson'>): string {
   const raw = cleanError(e)
+  if (raw === AI_DECLINED) return s.errDeclined
   if (/^No .*API key/i.test(raw)) return raw
   // It quotes the model, who may well be talking about API keys and networks.
   if (/^The model did not submit/.test(raw)) return s.errNoLesson

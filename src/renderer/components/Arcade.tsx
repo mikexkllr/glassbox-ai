@@ -9,11 +9,12 @@ import Review from './Review'
 import SkillTree from './SkillTree'
 import Coin3D from './Coin3D'
 import { cn } from '../lib/files'
+import { STORE_BUILD } from '../lib/build'
 
 type Tab = 'games' | 'daily' | 'quests' | 'review' | 'shop' | 'slots' | 'skills' | 'stats'
 
 /** Games first, and the landing tab — the 3D arcade was the least findable thing here. */
-const TABS: Tab[] = ['games', 'daily', 'quests', 'review', 'shop', 'slots', 'skills', 'stats']
+const TABS = (['games', 'daily', 'quests', 'review', 'shop', 'slots', 'skills', 'stats'] as Tab[]).filter((t) => t !== 'slots' || !STORE_BUILD)
 
 export default function Arcade({ onClose, initialTab = 'games' }: { onClose: () => void; initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab)
@@ -131,7 +132,7 @@ function Quests() {
 
   return (
     <div className="space-y-2">
-      {QUESTS.map((q) => {
+      {QUESTS.filter((q) => q.id !== 'spin5' || !STORE_BUILD).map((q) => {
         const prog = Math.min(q.goal, q.progress(g))
         const done = prog >= q.goal
         const claimed = !!g.rewarded[`quest:${q.id}`]
@@ -182,7 +183,7 @@ function Stats() {
     [tr('Insights revealed'), g.countPrefix('insight:')],
     [tr('Quizzes aced'), g.countPrefix('quizsolved:')],
     [tr('Chests opened'), g.countPrefix('chest:')],
-    [tr('Slot spins'), g.spins],
+    ...(STORE_BUILD ? [] : [[tr('Slot spins'), g.spins] as [string, number]]),
     [tr('Golden bugs caught'), g.bugsCaught],
     [tr('Cosmetics owned'), g.owned.length]
   ]

@@ -21,7 +21,13 @@ if (!isOnlyInstance) {
 // since the async settings load wouldn't resolve in time.
 if (isOnlyInstance && getSettingsSync().telemetry) {
   // sendDefaultPii stays off: no IP address, no username, no request bodies.
-  Sentry.init({ dsn: SENTRY_DSN, release: SENTRY_RELEASE, sendDefaultPii: false })
+  Sentry.init({
+    dsn: SENTRY_DSN,
+    release: SENTRY_RELEASE,
+    sendDefaultPii: false,
+    // A minidump is a copy of the app's memory, and that can hold the reader's code or API keys.
+    integrations: (defaults) => defaults.filter((i) => i.name !== 'SentryMinidump')
+  })
 }
 
 function appIcon(): string | undefined {

@@ -1,3 +1,4 @@
+import { STORE_BUILD } from '../lib/build'
 import { tr } from '../lib/i18n'
 import { useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -144,7 +145,7 @@ export default function Insights({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-glass-warm">
-        <span>🎰</span> {tr('Insight Slots')}{' '}
+        <span>{STORE_BUILD ? '💡' : '🎰'}</span> {tr('Insight Slots')}{' '}
         <span className="normal-case tracking-normal text-ink-600">{tr('pull the lever · lock in the jackpot 💎')}</span>
       </div>
       {insights.map((text, i) => (
@@ -188,6 +189,7 @@ export function InsightSlot({
   const ivRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const spinReelsTo = (finals: string[], after?: () => void) => {
+    if (STORE_BUILD) return after?.()
     setSpinning(true)
     if (sfxOn) play('whoosh')
     const stopped = [false, false, false]
@@ -244,7 +246,7 @@ export function InsightSlot({
   if (phase === 'sealed') {
     return (
       <div className="overflow-hidden rounded-xl border border-dashed border-ink-600 bg-ink-900">
-        <ReelStrip reels={reels} spinning={spinning} />
+        {!STORE_BUILD && <ReelStrip reels={reels} spinning={spinning} />}
         <motion.button
           onClick={pull}
           whileTap={{ scale: 0.99 }}
@@ -267,7 +269,7 @@ export function InsightSlot({
         won ? 'border-glass-add/40 bg-glass-add/5' : lost ? 'border-glass-del/30 bg-glass-del/5' : 'border-glass-warm/30 bg-glass-warm/5'
       )}
     >
-      {(spinning || won || lost) && <ReelStrip reels={reels} spinning={spinning} />}
+      {!STORE_BUILD && (spinning || won || lost) && <ReelStrip reels={reels} spinning={spinning} />}
 
       <div className="space-y-3 p-3">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-2 text-[13px] leading-relaxed text-gray-200">
@@ -302,7 +304,7 @@ export function InsightSlot({
                         : 'border-glass-warm/40 bg-ink-900 text-glass-warm hover:border-glass-warm hover:bg-glass-warm/10'
                     )}
                   >
-                    🎰 {opt}
+                    {!STORE_BUILD && '🎰 '}{opt}
                   </motion.button>
                 ))}
               </div>

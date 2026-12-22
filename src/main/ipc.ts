@@ -32,6 +32,7 @@ import { getSettings, saveSettings } from './store/settings.js'
 import { listCourses, loadSession, saveSession } from './store/cache.js'
 import { rememberFolder } from './store/bookmarks.js'
 import { makeModel } from './agent/model.js'
+import { requireAiConsent, answerAiConsent } from './agent/consent.js'
 import { listModels } from './agent/catalog.js'
 import {
   generateOverview,
@@ -45,6 +46,15 @@ import {
 } from './agent/agent.js'
 
 import { askTutor, cancelTutor } from './agent/tutor.js'
+
+/** A call that sends the reader's code to the model, so it asks for permission first. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function handleAi(channel: string, fn: (...args: any[]) => any): void {
+  handle(channel, async (event, ...args) => {
+    await requireAiConsent(event.sender)
+    return fn(event, ...args)
+  })
+}
 
 function emitter(diff: DiffSummary): (e: AgentEvent) => void {
   const course = sessionKeyOf(diff)
@@ -103,33 +113,35 @@ export function registerIpc(): void {
     }
   })
 
-  handle('agent:overview', async (_e, diff: DiffSummary) => generateOverview(diff, emitter(diff)))
-  handle('agent:section', async (_e, diff: DiffSummary, plan: SectionPlan) =>
+  handleAi('agent:overview', async (_e, diff: DiffSummary) => generateOverview(diff, emitter(diff)))
+  handleAi('agent:section', async (_e, diff: DiffSummary, plan: SectionPlan) =>
     generateSection(diff, plan, emitter(diff))
   )
-  handle('agent:why', async (_e, diff: DiffSummary, question: string, context: string) =>
+  handleAi('agent:why', async (_e, diff: DiffSummary, question: string, context: string) =>
     askWhy(diff, question, context, emitter(diff))
   )
-  handle('agent:deeper', async (_e, diff: DiffSummary, anchor: CodeAnchor, current: string) =>
+  handleAi('agent:deeper', async (_e, diff: DiffSummary, anchor: CodeAnchor, current: string) =>
     explainDeeper(diff, anchor, current, emitter(diff))
   )
-  handle('agent:chat', async (_e, diff: DiffSummary, history: ChatMessage[], question: string, context?: string) =>
+  handleAi('agent:chat', async (_e, diff: DiffSummary, history: ChatMessage[], question: string, context?: string) =>
     chat(diff, history, question, emitter(diff), context)
   )
-  handle(
+  handleAi(
     'agent:score',
     async (_e, diff: DiffSummary, question: string, reference: string, userAnswer: string, level?: LearnerLevel) =>
       scoreAnswer(diff, question, reference, userAnswer, emitter(diff), level)
   )
-  handle('agent:assess', async (_e, diff: DiffSummary, anchor: CodeAnchor, note: string) =>
+  handleAi('agent:assess', async (_e, diff: DiffSummary, anchor: CodeAnchor, note: string) =>
     assessFinding(diff, anchor, note, emitter(diff))
   )
-  handle('agent:review', async (_e, diff: DiffSummary, decision: ReviewDecision, notes: string) =>
+  handleAi('agent:review', async (_e, diff: DiffSummary, decision: ReviewDecision, notes: string) =>
     generateReview(diff, decision, notes, emitter(diff))
   )
 
-  handle('agent:tutor', async (_e, diff: DiffSummary, request: TutorRequest) => askTutor(diff, request, emitter(diff)))
+  handleAi('agent:tutor', async (_e, diff: DiffSummary, request: TutorRequest) => askTutor(diff, request, emitter(diff)))
   handle('agent:tutor:cancel', async (_e, id: string) => cancelTutor(id))
+
+  handle('ai:consent:answer', async (_e, ok: boolean) => answerAiConsent(ok))
 
   handle('session:list', async () => listCourses())
   handle('session:load', async (_e, key: string) => loadSession(key))

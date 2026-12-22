@@ -24,7 +24,7 @@ means adding a job (see [Adding a store](#adding-a-store)).
 ### What is different in the store build
 
 The store only takes apps that run in the **App Sandbox**. Glassbox has to read
-any git repository on the disk, so four things change, all switched on by
+any git repository on the disk, and Apple rates slot machines as gambling, so five things change, all switched on by
 `process.mas` (true only in Electron's Mac App Store build):
 
 | | `.dmg` build | App Store build |
@@ -32,6 +32,7 @@ any git repository on the disk, so four things change, all switched on by
 | git | whatever `git` is on the PATH | its own git in `Resources/git` — the sandbox refuses to start `/usr/bin/git` ([src/main/git/binary.ts](../src/main/git/binary.ts), fetched by [scripts/fetch-mas-git.mjs](../scripts/fetch-mas-git.mjs)) |
 | repositories | any folder | the folder picked in the open dialog; a security-scoped bookmark reopens it for a saved course after a restart ([src/main/store/bookmarks.ts](../src/main/store/bookmarks.ts)) |
 | updates | electron-updater from GitHub Releases | the App Store ([src/main/updater.ts](../src/main/updater.ts) stays off) |
+| arcade | with the slot machine | without it, and without slot machine wording ([src/renderer/lib/build.ts](../src/renderer/lib/build.ts)) |
 | entitlements | [entitlements.mac.plist](../build/entitlements.mac.plist), hardened runtime | [entitlements.mas.plist](../build/entitlements.mas.plist) (app), [.inherit](../build/entitlements.mas.inherit.plist) (helpers, git), [.loginhelper](../build/entitlements.mas.loginhelper.plist) |
 
 Known limits of the sandbox:
@@ -101,7 +102,8 @@ The job checks all six before it builds and names the missing ones.
    `0.1.42`; Apple starts a new app at `1.0`, and a build only shows up under its
    own number) → pick the build → *Submit for Review*.
 
-The first submission also needs, in App Store Connect: a privacy policy URL,
+The first submission also needs the following in App Store Connect; the texts and
+screenshots are in [store/listing.md](store/listing.md): a privacy policy URL,
 screenshots (16:10, at least 1280×800), a description, the category (Developer
 Tools), and the privacy answers — crash reports go to Sentry when the reader
 allows it, and code goes to the model provider the reader configured.

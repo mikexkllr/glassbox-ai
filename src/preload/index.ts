@@ -12,6 +12,7 @@ import type {
 
 const api: GlassboxApi = {
   platform: process.platform,
+  appStore: process.mas === true,
   pickRepo: () => ipcRenderer.invoke('repo:pick'),
   listBranches: (repoPath, doFetch) => ipcRenderer.invoke('repo:branches', repoPath, doFetch),
   computeDiff: (repoPath, base, feature) => ipcRenderer.invoke('repo:diff', repoPath, base, feature),
@@ -48,7 +49,14 @@ const api: GlassboxApi = {
     const listener = (_e: unknown, event: AgentEvent) => cb(event)
     ipcRenderer.on('agent:event', listener)
     return () => ipcRenderer.removeListener('agent:event', listener)
-  }
+  },
+
+  onAiConsentRequest: (cb: () => void) => {
+    const listener = () => cb()
+    ipcRenderer.on('ai:consent', listener)
+    return () => ipcRenderer.removeListener('ai:consent', listener)
+  },
+  answerAiConsent: (ok: boolean) => ipcRenderer.invoke('ai:consent:answer', ok)
 }
 
 contextBridge.exposeInMainWorld('glassbox', api)

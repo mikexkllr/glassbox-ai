@@ -1,3 +1,4 @@
+import { STORE_BUILD } from '../lib/build'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useGame } from '../game/store'
@@ -316,7 +317,7 @@ function CashoutCta({ allDone, done, total, onClick }: { allDone: boolean; done:
         onClick={onClick}
         className="no-drag inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-glass-warm to-glass-accent2 px-6 py-3 text-[15px] font-black text-ink-950 transition-transform hover:scale-[1.02]"
       >
-        🎰 {allDone ? say('You cracked it — cash out your verdict', 'Geschafft — hol dir dein Urteil') : say(`Cash out your verdict (${done}/${total} sections explored)`, `Urteil einlösen (${done}/${total} Abschnitte erkundet)`)}
+        {STORE_BUILD ? '✨' : '🎰'} {allDone ? say('You cracked it — cash out your verdict', 'Geschafft — hol dir dein Urteil') : say(`Cash out your verdict (${done}/${total} sections explored)`, `Urteil einlösen (${done}/${total} Abschnitte erkundet)`)}
       </button>
       <p className="mt-2 text-[12px] text-ink-600">
         {say('Spend the coins you earned to mint your Approve / Request-changes review.', 'Tausch deine Münzen gegen dein Review: annehmen oder Änderungen verlangen.')}

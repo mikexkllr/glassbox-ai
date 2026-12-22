@@ -558,6 +558,8 @@ export interface Settings {
   // Whether the user consented to anonymous crash reporting via Sentry.
   // undefined = not yet asked, true = opted in, false = declined.
   telemetry?: boolean
+  /** Ids of the AI providers the reader allowed to receive code, see {@link aiRecipient}. */
+  aiConsent?: string[]
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -604,6 +606,35 @@ export function providerBaseUrl(settings: Settings, provider: Provider = setting
   const url = settings.baseUrls?.[provider] || PROVIDERS[provider].baseUrl || ''
   return url.replace(/\/+$/, '')
 }
+
+/** Who gets the reader's code with these settings, or null while it stays on this computer. */
+export function aiRecipient(settings: Settings): { id: string; name: string; host: string; gateway: boolean } | null {
+  const { provider } = settings
+  const spec = PROVIDERS[provider]
+  // Azure keeps its address in a field of its own; Bedrock and Vertex have none.
+  const url = provider === 'azure' ? settings.azureEndpoint ?? '' : providerBaseUrl(settings)
+  let host = ''
+  try {
+    host = new URL(url).host
+  } catch {
+    // no address, or a half-typed one: the provider's name has to do
+  }
+  if (/^(localhost|127(\.\d+){3}|\[::1\])(:\d+)?$/i.test(host)) {
+    // Ollama runs its ":cloud" models on its own servers, behind the local address.
+    if (provider !== 'ollama' || !/[:-]cloud$/i.test(settings.model)) return null
+    return { id: 'ollama@cloud', name: 'Ollama Cloud', host: 'ollama.com', gateway: false }
+  }
+  return { id: `${provider}@${host}`, name: spec.label, host, gateway: spec.group === 'gateway' }
+}
+
+/** Whether code may be sent with these settings: it stays here, or the reader said yes to this provider. */
+export function aiAllowed(settings: Settings): boolean {
+  const who = aiRecipient(settings)
+  return !who || !!settings.aiConsent?.includes(who.id)
+}
+
+/** The error of a call the reader did not allow. The renderer translates it. */
+export const AI_DECLINED = 'Nothing was sent: permission to share code with the AI provider is missing.'
 
 /** The key saved in Settings. Environment fallbacks live in the main process. */
 export function providerApiKey(settings: Settings, provider: Provider = settings.provider): string {
@@ -1089,6 +1120,8 @@ export interface CourseSummary {
 export interface GlassboxApi {
   /** The host OS, e.g. 'darwin' | 'win32' | 'linux'. */
   platform: string
+  /** True in the Mac App Store build. */
+  appStore: boolean
   pickRepo: () => Promise<string | null>
   /** Enumerate branches. `doFetch` updates remote-tracking refs first (slow); pass false for an instant local listing. */
   listBranches: (repoPath: string, doFetch?: boolean) => Promise<BranchList>
@@ -1126,6 +1159,10 @@ export interface GlassboxApi {
   saveSession: (session: PersistedSession) => Promise<void>
 
   onAgentEvent: (cb: (event: AgentEvent) => void) => () => void
+
+  /** The main process needs permission to send code to the AI provider. Answer with {@link answerAiConsent}. */
+  onAiConsentRequest: (cb: () => void) => () => void
+  answerAiConsent: (ok: boolean) => Promise<void>
 }
 
 declare global {
