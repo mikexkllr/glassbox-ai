@@ -134,7 +134,7 @@ GUT ZU WISSEN
 | Primary category | Developer Tools |
 | Secondary category | Education |
 | Price | Free (suggestion) |
-| Copyright | `2026 [full name]` |
+| Copyright | `2026 Mike Keller` |
 | Version | the number of the build you pick, e.g. `0.1.43` |
 | Availability | all countries except China mainland |
 
@@ -164,7 +164,7 @@ Provider: [provider]
 API key: [test key]
 
 HOW TO TEST
-1. In Terminal, get a small git repository: git clone [URL of a small public repository]
+1. In Terminal, get a git repository: git clone https://github.com/mikexkllr/glassbox-ai.git
    Please clone it. A ZIP download has no git history and will not work.
 2. Open Glassbox and answer the question about crash reports (either answer is fine).
 3. Click the provider button next to the main button, choose the provider above, paste the key and save.
@@ -195,8 +195,10 @@ is regarded as the app's partner.
 
 ## Age rating
 
-Answer **None/No** to everything. Three questions need a second look:
+Answer **None/No** to everything. The result is 9+. Four questions need a second look:
 
+- **Cartoon or fantasy violence:** Infrequent. In the Bug Blaster mini-game, bugs burst
+  into pieces.
 - **Simulated gambling:** None. The store build leaves the slot machine out. If it ever
   comes back, the answer changes to at least 13+, and R18+ in Australia.
 - **Loot boxes:** the loot chests cannot be bought. Apple's definition is about random
