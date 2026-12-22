@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!--
+      Electron's login helper (Contents/Library/LoginItems), which every Mac App Store
+      build carries. Glassbox never registers it, but the store rejects any unsandboxed
+      program in the bundle. Not the inherit entitlements: launchd, not the app, would
+      start it, and a program that asks to inherit a sandbox nobody gave it is killed.
+    -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+  </dict>
+</plist>

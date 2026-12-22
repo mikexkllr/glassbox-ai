@@ -26,8 +26,14 @@ const repo = join(tmp, 'sample')
 fs.cpSync(join(root, 'test', 'sample'), repo, { recursive: true })
 const { topic, overview, section } = JSON.parse(fs.readFileSync(join(repo, 'course.json'), 'utf8'))
 fs.rmSync(join(repo, 'course.json'))
+// Inside the sandboxed App Store build only the app's own git runs (see src/main/git/binary.ts).
+const gitCore = process.mas ? join(process.resourcesPath, 'git', 'libexec', 'git-core') : null
 const git = (...args) =>
-  execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf8' }).trim()
+  execFileSync(gitCore ? join(gitCore, 'git') : 'git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: gitCore ? { ...process.env, GIT_EXEC_PATH: gitCore } : process.env
+  }).trim()
 git('init', '-q', '-b', 'main')
 git('add', '-A')
 git('commit', '-q', '-m', 'sample')

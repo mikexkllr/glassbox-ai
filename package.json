@@ -16,11 +16,13 @@
     "test": "vitest run",
     "smoke": "electron scripts/smoke.cjs",
     "test:lesson": "electron scripts/lesson.cjs",
+    "test:mas": "bash scripts/test-mas-sandbox.sh",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "pack": "electron-vite build && electron-builder --dir",
     "dist": "electron-vite build && electron-builder",
     "dist:mac": "electron-vite build && electron-builder --mac --publish never",
     "dist:mac:unsigned": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-vite build && electron-builder --mac --publish never",
+    "dist:mas": "node scripts/fetch-mas-git.mjs && electron-vite build && electron-builder --mac mas --universal --publish never -c.mac.identity=null",
     "release": "electron-vite build && electron-builder --publish always"
   },
   "dependencies": {
@@ -85,6 +87,10 @@
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "mac": {
       "category": "public.app-category.developer-tools",
+      "extendInfo": {
+        "ElectronTeamID": "9G5PKNZCQF",
+        "ITSAppUsesNonExemptEncryption": false
+      },
       "identity": "Developer ID Application",
       "hardenedRuntime": true,
       "entitlements": "build/entitlements.mac.plist",
@@ -137,6 +143,27 @@
         }
       ],
       "maintainer": "Mike Keller"
+    },
+    "mas": {
+      "type": "distribution",
+      "identity": "Mike David Robby Keller (9G5PKNZCQF)",
+      "hardenedRuntime": false,
+      "notarize": false,
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "entitlementsLoginHelper": "build/entitlements.mas.loginhelper.plist",
+      "provisioningProfile": "build/embedded.provisionprofile",
+      "extraResources": [
+        {
+          "from": "build/mas-git",
+          "to": "git",
+          "filter": [
+            "**/*",
+            "!.version"
+          ]
+        }
+      ],
+      "x64ArchFiles": "Contents/Resources/git/**"
     }
   }
 }

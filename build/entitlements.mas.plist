@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!--
+      Entitlements for the Mac App Store build (the `mas` target). The store only
+      takes sandboxed apps, so unlike entitlements.mac.plist this one turns the App
+      Sandbox on and then asks for the few doors Glassbox needs back.
+    -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+
+    <!--
+      Electron's processes talk to each other over Mach ports, which the sandbox
+      only allows inside one application group: team ID + bundle ID.
+      https://www.electronjs.org/docs/latest/tutorial/mac-app-store-submission-guide
+    -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+      <string>9G5PKNZCQF.ai.glassbox.app</string>
+    </array>
+
+    <!-- The model providers' APIs, a local Ollama, and `git fetch` over https. -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+
+    <!--
+      The repository the reader picks in the open dialog. Read-write, because git
+      registers the walkthrough's worktree inside the repository's .git.
+    -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+
+    <!-- So a saved course can reopen its repository after a restart (src/main/store/bookmarks.ts). -->
+    <key>com.apple.security.files.bookmarks.app-scope</key>
+    <true/>
+
+    <!-- V8 compiles JavaScript to machine code at runtime. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+  </dict>
+</plist>

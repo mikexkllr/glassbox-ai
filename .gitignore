@@ -7,3 +7,9 @@ dist/
 
 # tsc incremental state — build output, regenerated on every typecheck
 *.tsbuildinfo
+
+# git for the Mac App Store build (scripts/fetch-mas-git.mjs)
+build/mas-git/
+
+# Mac App Store provisioning profile (docs/mac-app-store.md) — tied to the developer account
+build/*.provisionprofile

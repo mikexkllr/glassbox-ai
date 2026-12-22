@@ -1,0 +1,170 @@
+name: Stores
+
+# Hands a published release to the app stores. Run it by hand (Actions → Stores → Run workflow)
+# when a release should go out: every push to main makes a release (release.yml), and not every
+# one is worth a store review.
+#
+# It builds from the release's tag, with the release's version, so a store gets exactly the code
+# the GitHub release has. One job per store, each behind its own checkbox; a store that needs a
+# new home joins as another job after `release`. Setup for each: docs/stores.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release to ship, e.g. 0.1.42 — empty for the latest release'
+        required: false
+        default: ''
+      mac-app-store:
+        description: 'Mac App Store (uploads a build to App Store Connect; submit it there)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stores
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Find the release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+      tag: ${{ steps.find.outputs.tag }}
+    steps:
+      - id: find
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$WANTED" ]; then
+            TAG="v${WANTED#v}"
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
+              --jq 'if .isDraft then error("\(.tagName) is still a draft") else .tagName end' > /dev/null
+          else
+            TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Shipping $TAG"
+
+  mac-app-store:
+    name: Mac App Store
+    needs: release
+    if: inputs.mac-app-store
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+
+      # Before anything slow: a missing secret should cost seconds, not a 15-minute build.
+      - name: Check the secrets
+        shell: bash
+        env:
+          MAS_CSC_LINK: ${{ secrets.MAS_CSC_LINK }}
+          MAS_CSC_KEY_PASSWORD: ${{ secrets.MAS_CSC_KEY_PASSWORD }}
+          MAS_PROVISIONING_PROFILE: ${{ secrets.MAS_PROVISIONING_PROFILE }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+        run: |
+          missing=()
+          for name in MAS_CSC_LINK MAS_CSC_KEY_PASSWORD MAS_PROVISIONING_PROFILE ASC_API_KEY_ID ASC_API_ISSUER_ID ASC_API_KEY; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error title=Mac App Store not set up::Missing secrets: ${missing[*]} (see docs/stores.md)"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The tag's package.json still says major.minor.0; release.yml sets the patch at build time.
+      # App Store Connect takes this as both the version and the build number, and refuses any it
+      # has seen before — which a release's run-number version never repeats.
+      - name: Set the version
+        run: |
+          node -e "const f='package.json',p=require('./'+f);p.version=process.env.VERSION;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+
+      - name: Put the provisioning profile in place
+        shell: bash
+        env:
+          MAS_PROVISIONING_PROFILE: ${{ secrets.MAS_PROVISIONING_PROFILE }}
+        run: printf '%s' "$MAS_PROVISIONING_PROFILE" | openssl base64 -d -A > build/embedded.provisionprofile
+
+      - name: Prepare the signing keychain
+        env:
+          P12_BASE64: ${{ secrets.MAS_CSC_LINK }}
+          P12_PASSWORD: ${{ secrets.MAS_CSC_KEY_PASSWORD }}
+        run: bash scripts/ci/mac-signing-keychain.sh
+
+      # Fetches the bundled git, builds, signs the app with Apple Distribution and the .pkg with
+      # Mac Installer Distribution. No CSC_LINK on purpose — see scripts/ci/mac-signing-keychain.sh.
+      - name: Build the App Store package
+        run: npm run dist:mas
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'true'
+
+      # What App Review would otherwise bounce days later: an unsandboxed app, a wrong signer,
+      # an unsigned installer.
+      - name: Check the package
+        id: pkg
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=dist/mas-universal/Glassbox.app
+          PKG=$(ls dist/mas-universal/*.pkg)
+          codesign --verify --deep --strict "$APP"
+          codesign -d --verbose=2 "$APP" 2>&1 | grep -E '^(Authority|TeamIdentifier)='
+          # The XML comes on one line. (Not plutil -extract: it reads the dots in the key as a path.)
+          entitled() {
+            local xml
+            xml=$(codesign -d --entitlements - --xml "$1" 2>/dev/null)
+            grep -qF "<key>$2</key><true/>" <<<"$xml" || { echo "::error::$1 lacks $2"; exit 1; }
+          }
+          entitled "$APP" com.apple.security.app-sandbox
+          entitled "$APP/Contents/Resources/git/libexec/git-core/git" com.apple.security.inherit
+          entitled "$APP/Contents/Library/LoginItems/Glassbox Login Helper.app" com.apple.security.app-sandbox
+          pkgutil --check-signature "$PKG"
+          echo "path=$PKG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glassbox-${{ env.VERSION }}-mac-app-store
+          path: ${{ steps.pkg.outputs.path }}
+          retention-days: 14
+
+      # Lands in App Store Connect → the app → TestFlight after Apple has processed it (minutes to
+      # an hour). Submitting it for review stays a click there.
+      - name: Upload to App Store Connect
+        shell: bash
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          PKG: ${{ steps.pkg.outputs.path }}
+        run: |
+          set -euo pipefail
+          # altool looks for the key here by its ID.
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_API_KEY" > ~/.appstoreconnect/private_keys/"AuthKey_${ASC_API_KEY_ID}.p8"
+          xcrun altool --upload-app -f "$PKG" -t macos --api-key "$ASC_API_KEY_ID" --api-issuer "$ASC_API_ISSUER_ID"
+
+      - name: Clean up
+        if: always()
+        run: |
+          bash scripts/ci/mac-signing-keychain.sh --remove
+          rm -rf ~/.appstoreconnect build/embedded.provisionprofile

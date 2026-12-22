@@ -29,6 +29,7 @@ import type {
 import { listBranches, computeDiff, computeTopicSnapshot, showFile } from './git/diff.js'
 import { getSettings, saveSettings } from './store/settings.js'
 import { listCourses, loadSession, saveSession } from './store/cache.js'
+import { rememberFolder } from './store/bookmarks.js'
 import { makeModel } from './agent/model.js'
 import { listModels } from './agent/catalog.js'
 import {
@@ -56,9 +57,14 @@ export function registerIpc(): void {
   handle('repo:pick', async () => {
     const res = await dialog.showOpenDialog({
       title: 'Choose a git repository',
-      properties: ['openDirectory']
+      properties: ['openDirectory'],
+      // Mac App Store build: lets a saved course reopen this folder after a restart.
+      securityScopedBookmarks: process.mas === true
     })
-    return res.canceled || !res.filePaths[0] ? null : res.filePaths[0]
+    const folder = res.filePaths[0]
+    if (res.canceled || !folder) return null
+    rememberFolder(folder, res.bookmarks?.[0])
+    return folder
   })
 
   handle('repo:branches', async (_e, repoPath: string, doFetch?: boolean) =>

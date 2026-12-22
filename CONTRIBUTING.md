@@ -35,6 +35,7 @@ headlessly.
 - `docs/architecture.md` — how the three processes fit together, where state
   lives, and how a lesson is assembled. Read this first.
 - `docs/signing.md` — macOS signing, notarization and auto-update.
+- `docs/stores.md` — the app-store builds (Mac App Store first) and the Stores workflow that ships them.
 - `src/main/` — Electron main: the agent, git access, settings, the updater.
 - `src/renderer/` — React UI. `lib/lessons.ts` turns a generated section into
   the lesson's screens; `components/lesson/` draws them.

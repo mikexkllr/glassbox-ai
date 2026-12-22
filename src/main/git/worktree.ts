@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { simpleGit } from 'simple-git'
+import { gitFor } from './binary.js'
 import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import * as crypto from 'node:crypto'
@@ -36,7 +36,7 @@ function keyFor(repoPath: string, sha: string): string {
  * agent keeps working rather than hard-failing.
  */
 export async function ensureWorktree(repoPath: string, feature: string, pinnedSha?: string): Promise<string> {
-  const g = simpleGit({ baseDir: repoPath })
+  const g = gitFor(repoPath)
 
   // Prefer the SHA the diff was computed against (so the worktree, the diff, and
   // the cache key all reference the exact same commit); fall back to resolving
@@ -90,11 +90,11 @@ export async function ensureWorktree(repoPath: string, feature: string, pinnedSh
 export async function cleanupWorktrees(): Promise<void> {
   for (const [dest, repoPath] of created) {
     try {
-      await simpleGit({ baseDir: repoPath }).raw(['worktree', 'remove', '--force', dest])
+      await gitFor(repoPath).raw(['worktree', 'remove', '--force', dest])
     } catch {
       try {
         await fsp.rm(dest, { recursive: true, force: true })
-        await simpleGit({ baseDir: repoPath }).raw(['worktree', 'prune'])
+        await gitFor(repoPath).raw(['worktree', 'prune'])
       } catch {
         /* give up quietly */
       }

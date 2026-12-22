@@ -1,4 +1,5 @@
-import { simpleGit, type SimpleGit } from 'simple-git'
+import type { SimpleGit } from 'simple-git'
+import { gitFor } from './binary.js'
 import parseDiff from 'parse-diff'
 import type {
   BranchInfo,
@@ -24,7 +25,7 @@ function langFor(path: string): string {
 }
 
 function git(repoPath: string): SimpleGit {
-  return simpleGit({ baseDir: repoPath, maxConcurrentProcesses: 4 })
+  return gitFor(repoPath, { maxConcurrentProcesses: 4 })
 }
 
 /**

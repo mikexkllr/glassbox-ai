@@ -18,7 +18,8 @@ const { autoUpdater } = electronUpdater
  * version in the background.
  *
  * Caveats:
- * - No-op in dev (`app.isPackaged` is false) — nothing to update.
+ * - No-op in dev (`app.isPackaged` is false) — nothing to update — and in the
+ *   Mac App Store build, which the store updates.
  * - On macOS, updates only run when the build is signed with a Developer ID
  *   (see `hasDeveloperIdSignature` below and docs/signing.md).
  */
@@ -27,6 +28,8 @@ const SIGNATURE_PROBE_TIMEOUT_MS = 10_000
 
 export function setupAutoUpdater(): void {
   if (!app.isPackaged) return
+  // The App Store delivers updates itself, and Apple rejects apps that replace their own code.
+  if (process.mas) return
   void begin()
 }
 
