@@ -1,3 +1,4 @@
+import type { LocalStatus, PullProgress } from './local-models'
 // Shared types — the contract between the main process (git + agent) and the renderer (UI).
 
 // ---------------------------------------------------------------------------
@@ -415,7 +416,7 @@ export const PROVIDERS: Record<Provider, ProviderSpec> = {
     blurb: 'Models on your own machine. Nothing leaves it, and every chapter is free.',
     baseUrl: 'http://localhost:11434',
     keyless: true,
-    models: ['qwen3-coder', 'qwen2.5-coder', 'deepseek-coder-v2', 'llama3.1']
+    models: ['qwen3.5:9b', 'qwen3.5:4b', 'qwen3.8:27b', 'qwen3.6:35b-a3b', 'muse-glimmer-1.5:30b-q4_K', 'qwen4:35b-a3b']
   },
   splash: {
     label: 'Splash',
@@ -568,7 +569,8 @@ export const DEFAULT_SETTINGS: Settings = {
   apiKeys: {},
   baseUrls: {},
   wires: {},
-  ollamaNumCtx: 8192,
+  // A lesson takes about 11,000 tokens before the model has read much code.
+  ollamaNumCtx: 16384,
   ollamaTemperature: 0,
   ollamaTopP: 0.9,
   ollamaTopK: 40,
@@ -1138,6 +1140,12 @@ export interface GlassboxApi {
    * unsaved draft so the picker reflects a key/URL typed a second ago.
    */
   listModels: (settings: Settings) => Promise<{ ok: boolean; models: string[]; message?: string }>
+  /** This computer, and which local AI engines answer on it. */
+  localStatus: () => Promise<LocalStatus>
+  /** Have Ollama download a model. False if it was cancelled. */
+  pullModel: (model: string) => Promise<boolean>
+  cancelPull: () => Promise<void>
+  onPullProgress: (cb: (p: PullProgress) => void) => () => void
 
   generateOverview: (diff: DiffSummary) => Promise<Overview>
   generateSection: (diff: DiffSummary, plan: SectionPlan) => Promise<WalkthroughSection>

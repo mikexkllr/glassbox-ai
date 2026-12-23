@@ -34,6 +34,7 @@ import { rememberFolder } from './store/bookmarks.js'
 import { makeModel } from './agent/model.js'
 import { requireAiConsent, answerAiConsent } from './agent/consent.js'
 import { listModels } from './agent/catalog.js'
+import { cancelPull, localStatus, pullModel } from './agent/local.js'
 import {
   generateOverview,
   generateSection,
@@ -100,6 +101,15 @@ export function registerIpc(): void {
   // Takes the draft settings rather than reading the saved ones, so the list
   // reflects a key or endpoint the reader typed a moment ago.
   handle('models:list', async (_e, draft: Settings) => listModels(draft))
+
+  handle('local:status', async () => localStatus(await getSettings()))
+  // Not through handle(): a full disk or a lost connection is nothing to report as a crash.
+  ipcMain.handle('local:pull', async (event, model: string) =>
+    pullModel(await getSettings(), model, (p) => {
+      if (!event.sender.isDestroyed()) event.sender.send('local:pull:progress', p)
+    })
+  )
+  handle('local:pull:cancel', async () => cancelPull())
 
   handle('settings:test', async () => {
     try {

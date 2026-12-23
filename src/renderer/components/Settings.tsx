@@ -129,6 +129,19 @@ export default function SettingsModal() {
             )
           })}
           <p className="mt-1.5 text-[11px] text-ink-600">{spec.blurb}</p>
+          {(draft.provider === 'splash' || draft.provider === 'ollama') && (
+            <button
+              onClick={async () => {
+                // The setup picks the provider and the model itself. Keep whatever else was edited here.
+                if (stored) await save({ ...draft, provider: stored.provider, model: stored.model })
+                close()
+                useStore.getState().openLocalSetup(true)
+              }}
+              className="no-drag mt-2 rounded-lg border border-glass-accent/50 px-3 py-1.5 text-[12px] font-medium text-glass-accent hover:bg-glass-accent/10"
+            >
+              {say('Set it up step by step', 'Schritt für Schritt einrichten')}
+            </button>
+          )}
         </div>
 
         <Field
@@ -246,7 +259,7 @@ export default function SettingsModal() {
           <div className="mb-4 rounded-xl border border-ink-700 bg-ink-850/40 p-3">
             <div className="mb-2 text-[12px] font-semibold text-glass-accent">{say('Ollama controls', 'Ollama-Regler')}</div>
             <div className="grid grid-cols-2 gap-3">
-              <NumField label="Context window (num_ctx)" value={draft.ollamaNumCtx ?? 8192} step={512} min={512} onChange={(v) => set({ ollamaNumCtx: v })} />
+              <NumField label="Context window (num_ctx)" value={draft.ollamaNumCtx ?? 16384} step={512} min={512} onChange={(v) => set({ ollamaNumCtx: v })} />
               <NumField label="Max tokens (num_predict, -1=∞)" value={draft.ollamaNumPredict ?? -1} step={128} min={-1} onChange={(v) => set({ ollamaNumPredict: v })} />
               <NumField label="Temperature" value={draft.ollamaTemperature ?? 0} step={0.1} min={0} max={2} onChange={(v) => set({ ollamaTemperature: v })} />
               <NumField label="Repeat penalty" value={draft.ollamaRepeatPenalty ?? 1.1} step={0.05} min={0.5} max={2} onChange={(v) => set({ ollamaRepeatPenalty: v })} />

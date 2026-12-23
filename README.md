@@ -160,7 +160,7 @@ set it in **Settings** (⚙) inside the app:
 |----------|-------|
 | 🟠 **Anthropic** *(the default sauce)* | `ANTHROPIC_API_KEY` env var, or paste a key in Settings (`claude-opus-5-5`) |
 | 🟣 **OpenCode Zen** | key from [opencode.ai/auth](https://opencode.ai/auth) — one gateway, many labs' models |
-| 🟢 **Ollama** *(local, no key, zero cost)* | Ollama running at `localhost:11434` + a code model pulled |
+| 🟢 **Ollama** *(local, no key, zero cost)* | Ollama running at `localhost:11434` — the guided setup downloads a model for you |
 | 💦 **Splash** *(local, no key, zero cost, Apple silicon)* | `splash serve --model …` running at `127.0.0.1:8000` |
 | 🟡 **Amazon Bedrock** | AWS region + creds (or default chain) |
 | 🔵 **Google Vertex AI** | GCP project + location + ADC |
@@ -168,7 +168,7 @@ set it in **Settings** (⚙) inside the app:
 
 🔒 your keys stay on your machine and go to nobody but the provider they're for. we're not weird about your secrets.
 
-> **broke but based?** install [Ollama](https://ollama.com), `ollama pull qwen2.5-coder`, pick **Ollama**, run infinite reviews for free. on an Apple silicon mac (macOS 26+) there's also [Splash](https://github.com/incoai/splash): `brew install incoai/tap/splash`, `splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M`, pick **Splash** — a lesson takes a minute or two to cook on a 64 GB M4 Max. plus there's a **prefetch** toggle that cooks the next section in the background while you play — perfect for local. 🧑‍🍳
+> **broke but based?** hit **“No API key?”** on the start screen. it checks your computer, recommends a model that fits your memory and walks you through it: [Splash](https://github.com/incoai/splash) on an Apple M3 or newer with macOS 26.4+ and 16 GB, [Ollama](https://ollama.com) everywhere else. small models (8 GB) write simpler lessons and trip more often. with Splash and Qwen4 35B — a lesson takes a minute or two to cook on a 64 GB M4 Max. plus there's a **prefetch** toggle that cooks the next section in the background while you play — perfect for local. 🧑‍🍳
 
 ## under the hood 🔧
 

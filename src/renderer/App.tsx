@@ -6,6 +6,7 @@ import Walkthrough from './components/Walkthrough'
 import SettingsModal from './components/Settings'
 import TelemetryConsent, { initSentryRenderer } from './components/TelemetryConsent'
 import AiConsent from './components/AiConsent'
+import LocalSetup from './components/LocalSetup'
 import ToastStack from './components/ToastStack'
 import FxLayer from './components/FxLayer'
 import CursorTrail from './components/CursorTrail'
@@ -13,6 +14,7 @@ import CursorTrail from './components/CursorTrail'
 export default function App() {
   const screen = useStore((s) => s.screen)
   const settingsOpen = useStore((s) => s.settingsOpen)
+  const localSetupOpen = useStore((s) => s.localSetupOpen)
   const settings = useStore((s) => s.settings)
   const init = useStore((s) => s.init)
   const handleAgentEvent = useStore((s) => s.handleAgentEvent)
@@ -42,6 +44,7 @@ export default function App() {
     <div className="h-full">
       {screen === 'onboarding' ? <Onboarding /> : <Walkthrough />}
       {settingsOpen && <SettingsModal />}
+      {localSetupOpen && <LocalSetup />}
       {needsConsent && <TelemetryConsent />}
       <AiConsent />
       <ToastStack />

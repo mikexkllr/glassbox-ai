@@ -6,7 +6,7 @@ import { useGame, rankTitle } from '../game/store'
 import { play } from '../game/sfx'
 import { cn } from '../lib/files'
 import BranchPicker, { BranchFetchButton, BranchSync } from './BranchPicker'
-import { CODEBASE_TOPIC, PROVIDER_LABELS, type CourseSummary } from '@shared/types'
+import { CODEBASE_TOPIC, PROVIDERS, PROVIDER_LABELS, type CourseSummary } from '@shared/types'
 
 export default function Onboarding() {
   const say = useSay()
@@ -28,6 +28,7 @@ export default function Onboarding() {
   const startPr = useStore((s) => s.startWalkthrough)
   const startTopic = useStore((s) => s.startTopicJourney)
   const openSettings = useStore((s) => s.openSettings)
+  const openLocalSetup = useStore((s) => s.openLocalSetup)
   const start = journeyMode === 'pr' ? startPr : startTopic
   const courses = useStore((s) => s.courses)
   const loadCourses = useStore((s) => s.loadCourses)
@@ -254,6 +255,14 @@ export default function Onboarding() {
                 ⚙ {settings ? PROVIDER_LABELS[settings.provider] : say('Settings', 'Einstellungen')}
               </button>
             </div>
+            {settings && PROVIDERS[settings.provider].group !== 'local' && (
+              <button
+                onClick={() => openLocalSetup(true)}
+                className="no-drag mt-3 w-full text-center text-[12.5px] text-gray-300 underline decoration-ink-600 underline-offset-4 transition-colors hover:text-white"
+              >
+                {say('No API key? Use a free AI on your own computer', 'Kein API-Schlüssel? Nimm eine kostenlose KI auf deinem Computer')}
+              </button>
+            )}
           </motion.div>
 
           <PerkRow />

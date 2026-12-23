@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { AIMessage, ToolMessage } from '@langchain/core/messages'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listModels, localServerProblem } from '../src/main/agent/catalog'
 import { makeModel } from '../src/main/agent/model'
@@ -92,6 +93,18 @@ describe('a local server that is not running', () => {
     await expect(makeModel(settings)).rejects.toThrow(`Can't reach ${label} at ${root}`)
     expect((await listModels(settings)).message).toContain('Is it running?')
   })
+})
+
+it('hands Ollama a tool result that came in parts as plain text', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const model = await makeModel(using({ model: 'm' }, 'ollama'))
+  await model
+    .invoke([
+      new AIMessage({ content: '', tool_calls: [{ id: 'c1', name: 'read_file', args: {} }] }),
+      new ToolMessage({ tool_call_id: 'c1', content: [{ type: 'text', text: 'one' }, { type: 'text', text: 'two' }] })
+    ])
+    .catch(() => {}) // the stand-in does not speak Ollama's answer format
+  expect(requests.at(-1)?.body.messages.at(-1)).toMatchObject({ role: 'tool', content: 'one\ntwo' })
 })
 
 it('leaves the model name to servers that load models on demand', async () => {

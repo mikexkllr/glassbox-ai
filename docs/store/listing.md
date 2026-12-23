@@ -53,7 +53,7 @@ Daily goals, streaks, experience points and coins reward finished lessons. Coins
 YOU CHOOSE THE AI
 Glassbox has no AI service of its own. You need one of these:
 • an API key or cloud account with a supported provider, such as Anthropic, OpenAI, Google Gemini, Mistral, OpenRouter or Amazon Bedrock. The provider may charge you for usage.
-• a model running on your Mac with Ollama, LM Studio or Splash. With a local model, your code is not sent to an AI provider.
+• a model running on your Mac with Splash, Ollama or LM Studio. Glassbox recommends one that fits your Mac and guides you through the setup. With a local model, your code is not sent to an AI provider.
 
 YOUR CODE
 Parts of your code go to the AI provider you set up, so that it can write your lessons. Glassbox asks you before the first code is sent. It does not change your source files. Crash reports are off unless you turn them on.
@@ -113,7 +113,7 @@ Tagesziele, Serien, Erfahrungspunkte und Münzen belohnen fertige Lektionen. Mü
 DU WÄHLST DIE KI
 Glassbox bringt keinen eigenen KI-Dienst mit. Du brauchst eines davon:
 • einen API-Schlüssel oder ein Cloud-Konto bei einem unterstützten Anbieter, zum Beispiel Anthropic, OpenAI, Google Gemini, Mistral, OpenRouter oder Amazon Bedrock. Beim Anbieter können Kosten anfallen.
-• ein Modell, das mit Ollama, LM Studio oder Splash auf deinem Mac läuft. Mit einem lokalen Modell geht dein Code an keinen KI-Anbieter.
+• ein Modell, das mit Splash, Ollama oder LM Studio auf deinem Mac läuft. Glassbox empfiehlt dir eines, das zu deinem Mac passt, und führt dich durch die Einrichtung. Mit einem lokalen Modell geht dein Code an keinen KI-Anbieter.
 
 DEIN CODE
 Teile deines Codes gehen an den KI-Anbieter, den du einrichtest, damit er deine Lektionen schreiben kann. Glassbox fragt dich, bevor zum ersten Mal Code gesendet wird. Es ändert deine Quelldateien nicht. Absturzberichte sind aus, bis du sie einschaltest.
@@ -151,26 +151,30 @@ real app with the sample repository from `test/sample`. Upload them in this orde
 
 ## Notes for App Review
 
-Paste into *App Review Information → Notes*. Replace the parts in brackets. Put the
-test key only into App Store Connect, never into this repository, give it a small
-spending limit, and delete it after the review.
+Paste into *App Review Information → Notes*. The review needs no key: it uses a model on
+the reviewer's own Mac. A test key as a second way is safer, because the download is
+several GB and a small Mac writes weak lessons. If you add one, put it only into App
+Store Connect, never into this repository, give it a small spending limit, and delete it
+after the review.
 
 ```text review-notes
 Glassbox turns a local git repository into lessons about its code. There is no Glassbox account and there are no in-app purchases.
 
 WHAT YOU NEED
-Lessons are written by an AI provider that the user sets up with their own key. For the review, please use this test key:
-Provider: [provider]
-API key: [test key]
+Lessons are written by an AI model that the user chooses. No account or key is needed for the review: please use a free model that runs on your Mac. Glassbox recommends one that fits your Mac and guides you through the setup. A Mac with 16 GB of memory or more is best. The model is a download of several GB.
 
 HOW TO TEST
-1. In Terminal, get a git repository: git clone https://github.com/mikexkllr/glassbox-ai.git
-   Please clone it. A ZIP download has no git history and will not work.
+1. In Terminal, get a small git repository: git clone https://github.com/sindresorhus/yocto-queue.git
+   Please use a small one, a local model needs long for a large one. Please clone it. A ZIP download has no git history and will not work.
 2. Open Glassbox and answer the question about crash reports (either answer is fine).
-3. Click the provider button next to the main button, choose the provider above, paste the key and save.
-4. Click the repository field and choose the top folder of the cloned repository.
-5. Keep "whole codebase" and start. Glassbox asks for permission to send code to the AI provider. Choose Allow. The first course takes a few minutes, because the AI reads the code first.
-6. Start the warm-up, then the first lesson.
+3. On the start screen, click "No API key? Use a free AI on your own computer".
+4. Choose Ollama, click "Get Ollama", install it from ollama.com and open it once. Glassbox notices when it is running. (Splash is an alternative for an M3 or newer with macOS 26.4.)
+5. Click Download next to the recommended model and wait until Glassbox says "Ready!".
+6. Click the repository field and choose the top folder of the cloned repository.
+7. Keep "whole codebase" and start. The model reads the code first, so the first course and each lesson take several minutes on a local model.
+8. Start the warm-up, then the first lesson.
+
+Ollama and Splash are separate programs by other developers. Glassbox does not install or start them. It only talks to them over the local network address of the same Mac, and Ollama itself downloads the model. When a cloud provider is chosen instead, Glassbox asks for permission before it sends any code.
 
 COINS
 Coins are earned in the app only. They cannot be bought, sold or exchanged for anything of value. There is no gambling in this version.

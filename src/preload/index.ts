@@ -9,6 +9,7 @@ import type {
   SectionPlan,
   Settings
 } from '@shared/types'
+import type { PullProgress } from '@shared/local-models'
 
 const api: GlassboxApi = {
   platform: process.platform,
@@ -24,6 +25,14 @@ const api: GlassboxApi = {
   saveSettings: (s: Settings) => ipcRenderer.invoke('settings:save', s),
   testModel: () => ipcRenderer.invoke('settings:test'),
   listModels: (s: Settings) => ipcRenderer.invoke('models:list', s),
+  localStatus: () => ipcRenderer.invoke('local:status'),
+  pullModel: (model: string) => ipcRenderer.invoke('local:pull', model),
+  cancelPull: () => ipcRenderer.invoke('local:pull:cancel'),
+  onPullProgress: (cb: (p: PullProgress) => void) => {
+    const listener = (_e: unknown, p: PullProgress) => cb(p)
+    ipcRenderer.on('local:pull:progress', listener)
+    return () => ipcRenderer.removeListener('local:pull:progress', listener)
+  },
 
   generateOverview: (diff: DiffSummary) => ipcRenderer.invoke('agent:overview', diff),
   generateSection: (diff: DiffSummary, plan: SectionPlan) => ipcRenderer.invoke('agent:section', diff, plan),

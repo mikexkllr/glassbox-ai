@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { BaseCallbackHandler } from '@langchain/core/callbacks/base'
+import type { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager'
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
+import { ToolMessage, type BaseMessage } from '@langchain/core/messages'
 import {
   PROVIDERS,
   providerApiKey,
@@ -75,6 +77,20 @@ function headersFor(provider: Provider): Record<string, string> {
 class StreamUnderneath extends BaseCallbackHandler {
   name = 'stream-underneath'
   lc_prefer_streaming = true
+}
+
+/**
+ * LangChain's Ollama adapter throws on a tool result that comes as a list of
+ * parts, and the agent's own file tools answer with one. Ollama wants plain text.
+ */
+function plainToolResults(messages: BaseMessage[]): BaseMessage[] {
+  return messages.map((m) => {
+    if (!ToolMessage.isInstance(m) || typeof m.content === 'string') return m
+    const content = m.content
+      .map((part) => (part.type === 'text' && typeof part.text === 'string' ? part.text : `[${part.type}]`))
+      .join('\n')
+    return new ToolMessage({ content, tool_call_id: m.tool_call_id, name: m.name, id: m.id, status: m.status })
+  })
 }
 
 /**
@@ -166,11 +182,17 @@ export async function makeModel(settings: Settings): Promise<BaseChatModel> {
 
     case 'ollama': {
       const { ChatOllama } = await import('@langchain/ollama')
-      return new ChatOllama({
+      class Ollama extends ChatOllama {
+        // Every call ends up here, streamed or not.
+        override _streamResponseChunks(messages: BaseMessage[], options: InstanceType<typeof ChatOllama>['ParsedCallOptions'], run?: CallbackManagerForLLMRun) {
+          return super._streamResponseChunks(plainToolResults(messages), options, run)
+        }
+      }
+      return new Ollama({
         model: settings.model,
         baseUrl: baseUrl || 'http://localhost:11434',
         temperature: settings.ollamaTemperature ?? 0,
-        numCtx: settings.ollamaNumCtx ?? 8192,
+        numCtx: settings.ollamaNumCtx ?? 16384,
         topP: settings.ollamaTopP ?? 0.9,
         topK: settings.ollamaTopK ?? 40,
         repeatPenalty: settings.ollamaRepeatPenalty ?? 1.1,

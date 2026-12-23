@@ -123,6 +123,8 @@ interface State {
   setSettings: (s: Settings) => void
   saveSettings: (s: Settings) => Promise<void>
   openSettings: (open: boolean) => void
+  localSetupOpen: boolean
+  openLocalSetup: (open: boolean) => void
 
   pickRepo: () => Promise<void>
   /** Re-read the branch list; `doFetch` updates remote-tracking refs first. */
@@ -314,6 +316,10 @@ export const useStore = create<State>((set, get) => {
   },
   openSettings(open) {
     set({ settingsOpen: open })
+  },
+  localSetupOpen: false,
+  openLocalSetup(open) {
+    set({ localSetupOpen: open })
   },
 
   async pickRepo() {

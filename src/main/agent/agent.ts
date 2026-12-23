@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { createDeepAgent } from 'deepagents'
-import { createMiddleware, modelRetryMiddleware, ToolInvocationError, ToolMessage } from 'langchain'
-import type { BaseMessage } from '@langchain/core/messages'
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
+import { toJsonSchema } from '@langchain/core/utils/json_schema'
+import { createAgent, createMiddleware, modelRetryMiddleware, ToolInvocationError, ToolMessage } from 'langchain'
+import { AIMessage, HumanMessage, type BaseMessage } from '@langchain/core/messages'
 import { makeModel } from './model.js'
 import { buildInvestigation, makeSubmitTool } from './tools.js'
 import {
@@ -19,7 +22,7 @@ import {
 import { diffToText, fileDiffText } from '../git/diff.js'
 import { ensureWorktree } from '../git/worktree.js'
 import { getSettings } from '../store/settings.js'
-import { CODEBASE_TOPIC } from '@shared/types'
+import { CODEBASE_TOPIC, PROVIDERS } from '@shared/types'
 import { languageBrief } from './language.js'
 import type {
   Settings,
@@ -111,6 +114,8 @@ function findToolInvocationError(e: unknown): { toolCall?: ToolInvocationError['
   return named ? { detail: named.message } : null
 }
 
+const REJECTED = ' call was rejected: '
+
 // deepagents installs wrapToolCall middleware, and langchain re-throws tool
 // errors that surface through middleware instead of feeding them back to the
 // model — so a single malformed tool call (e.g. args that fail the zod schema)
@@ -128,7 +133,7 @@ const toolErrorFeedback = createMiddleware({
       return new ToolMessage({
         name: toolCall.name,
         tool_call_id: toolCall.id,
-        content: `Your ${toolCall.name} call was rejected: ${invocation.detail.slice(0, 2000)}\nCall ${toolCall.name} again with ALL required fields, passing plain JSON arguments only — never XML-style <parameter> tags inside string values.`
+        content: `Your ${toolCall.name}${REJECTED}${invocation.detail.slice(0, 2000)}\nCall ${toolCall.name} again with ALL required fields, passing plain JSON arguments only — never XML-style <parameter> tags inside string values.`
       })
     }
   }
@@ -157,8 +162,78 @@ const modelRetry = modelRetryMiddleware({
   onFailure: 'error'
 })
 
+// Ollama reads a model's tool calls itself and fails the whole answer when one is
+// garbled, which small models manage now and then. Say so and let the model try
+// again: at temperature 0 the same question would only bring the same mistake.
+const GARBLED_TOOL_CALL = /XML syntax error|error parsing tool call|failed to parse (JSON|tool call)/i
+const GARBLED_TRIES = 3
+
+export const garbledCallFeedback = createMiddleware({
+  name: 'garbledCallFeedback',
+  wrapModelCall: async (request, handler) => {
+    let messages = request.messages
+    for (let tries = 1; ; tries++) {
+      try {
+        return await handler({ ...request, messages })
+      } catch (e) {
+        const why = (e as Error).message ?? ''
+        if (tries === GARBLED_TRIES || !GARBLED_TOOL_CALL.test(why)) throw e
+        messages = [
+          ...messages,
+          new HumanMessage(`Your last tool call could not be read (${why.slice(0, 200)}). Make the call again, one call only, with every tag and bracket closed.`)
+        ]
+      }
+    }
+  }
+})
+
+/** The start of the nudge a model gets when it answered in prose. */
+const NOT_SUBMITTED = "You didn't call "
+
+/** The submit tool the model has just got wrong, or not called at all. */
+function failedSubmit(last: BaseMessage | undefined): string | null {
+  if (!last || typeof last.content !== 'string') return null
+  if (ToolMessage.isInstance(last)) {
+    return last.name?.startsWith('submit_') && last.content.includes(REJECTED) ? last.name : null
+  }
+  return last.content.startsWith(NOT_SUBMITTED) ? (/submit_\w+/.exec(last.content)?.[0] ?? null) : null
+}
+
+// Small models know what to say but write nested arguments as text, and do so again
+// however often they are told. The local servers can hold an answer to a JSON schema
+// while it is written, so after a failed submit the arguments are asked for that way.
+export const submitBySchema = createMiddleware({
+  name: 'submitBySchema',
+  wrapModelCall: async (request, handler) => {
+    const name = failedSubmit(request.messages.at(-1))
+    const submit = name && (request.tools as { name?: string; schema?: unknown }[]).find((t) => t.name === name)
+    if (!submit) return handler(request)
+    const schema = toJsonSchema(submit.schema as Parameters<typeof toJsonSchema>[0])
+    const reply = await (request.model as BaseChatModel).invoke(
+      [
+        ...(request.systemMessage ? [request.systemMessage] : []),
+        ...request.messages,
+        new HumanMessage(`Answer with the arguments for ${name} as one JSON object, and nothing else.`)
+      ],
+      // Ollama reads the first, OpenAI-compatible servers the second.
+      { format: schema, response_format: { type: 'json_schema', json_schema: { name, schema } } } as object
+    )
+    try {
+      const args = JSON.parse(extractText([reply])) as Record<string, unknown>
+      return new AIMessage({ content: '', tool_calls: [{ id: randomUUID(), name: name!, args }] })
+    } catch {
+      return handler(request) // a server without this feature
+    }
+  }
+})
+
 async function makeAgent(model: any, tools: any[], mission: string = MISSION) {
-  return await createDeepAgent({ model, tools, systemPrompt: mission, middleware: [modelRetry, toolErrorFeedback] })
+  const setup = { model, tools, systemPrompt: mission, middleware: [modelRetry, garbledCallFeedback, toolErrorFeedback] }
+  // deepagents adds a to-do list, subagents and a scratch file system of its own.
+  // Small local models take its empty `read_file` for the repository and go in
+  // circles, and describing all of it takes up thousands of tokens of their context.
+  if (PROVIDERS[(await getSettings()).provider].keyless) return createAgent({ ...setup, middleware: [submitBySchema, ...setup.middleware] })
+  return await createDeepAgent(setup)
 }
 
 // Weaker/local models (e.g. via Ollama) sometimes answer in plain prose instead
@@ -180,7 +255,7 @@ async function invokeUntilSubmitted(
           ...res.messages,
           {
             role: 'user',
-            content: `You didn't call ${toolName} — you responded with plain text instead. Call ${toolName} now with your findings; do not write more prose.`
+            content: `${NOT_SUBMITTED}${toolName} — you responded with plain text instead. Call ${toolName} now with your findings; do not write more prose.`
           }
         ]
       },
