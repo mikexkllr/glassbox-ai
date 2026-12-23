@@ -6,7 +6,7 @@ import { useGame, rankTitle } from '../game/store'
 import { play } from '../game/sfx'
 import { cn } from '../lib/files'
 import BranchPicker, { BranchFetchButton, BranchSync } from './BranchPicker'
-import { CODEBASE_TOPIC, PROVIDERS, PROVIDER_LABELS, type CourseSummary } from '@shared/types'
+import { CODEBASE_TOPIC, PROVIDERS, PROVIDER_LABELS, REPO_URL, type CourseSummary } from '@shared/types'
 
 export default function Onboarding() {
   const say = useSay()
@@ -266,6 +266,12 @@ export default function Onboarding() {
           </motion.div>
 
           <PerkRow />
+          <p className="mt-4 text-center text-[12px] text-gray-400">
+            {say('Glassbox is open source.', 'Glassbox ist Open Source.')}{' '}
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="no-drag underline decoration-ink-600 underline-offset-4 transition-colors hover:text-white">
+              {say('See the code on GitHub', 'Zum Code auf GitHub')}
+            </a>
+          </p>
         </div>
       </div>
 

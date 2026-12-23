@@ -62,6 +62,7 @@ GOOD TO KNOW
 • You need a local git repository. Choose its top folder.
 • Lessons are written by AI and can contain mistakes. The real code is shown next to the explanation, so you can check.
 • Lessons are available in English and German.
+• Glassbox is open source under the MIT license: https://github.com/mikexkllr/glassbox-ai
 ```
 
 ## Deutsch
@@ -122,6 +123,7 @@ GUT ZU WISSEN
 • Du brauchst ein lokales Git-Repository. Wähle den obersten Ordner aus.
 • Die Lektionen schreibt eine KI, sie können Fehler enthalten. Der echte Code steht neben der Erklärung, du kannst also nachsehen.
 • Lektionen gibt es auf Deutsch und Englisch.
+• Glassbox ist Open Source unter der MIT-Lizenz: https://github.com/mikexkllr/glassbox-ai
 ```
 
 ## Same in every language
@@ -158,7 +160,7 @@ Store Connect, never into this repository, give it a small spending limit, and d
 after the review.
 
 ```text review-notes
-Glassbox turns a local git repository into lessons about its code. There is no Glassbox account and there are no in-app purchases.
+Glassbox turns a local git repository into lessons about its code. There is no Glassbox account and there are no in-app purchases. The app is open source under the MIT license, and the start screen links to the code: https://github.com/mikexkllr/glassbox-ai
 
 WHAT YOU NEED
 Lessons are written by an AI model that the user chooses. No account or key is needed for the review: please use a free model that runs on your Mac. Glassbox recommends one that fits your Mac and guides you through the setup. A Mac with 16 GB of memory or more is best. The model is a download of several GB.

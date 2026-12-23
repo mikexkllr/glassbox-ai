@@ -600,6 +600,9 @@ export function resolveLanguage(language: LessonLanguage | undefined, locale: st
   return /^de\b/i.test(locale) ? 'de' : 'en'
 }
 
+/** The source code, linked in the app. */
+export const REPO_URL = 'https://github.com/mikexkllr/glassbox-ai'
+
 /** What the agent writes its explanations in, spelled out for the prompt. */
 export const LANGUAGE_NAME: Record<'en' | 'de', string> = { en: 'English', de: 'German (Deutsch)' }
 
