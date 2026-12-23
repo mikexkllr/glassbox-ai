@@ -10,6 +10,8 @@ on:
       - '**.md'
       - 'LICENSE'
       - '.gitignore'
+      - 'website/**'
+      - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
 
 # electron-builder needs to create releases / upload assets.

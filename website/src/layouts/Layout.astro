@@ -1,0 +1,69 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  lang?: 'en' | 'de';
+  /** The same page in the other language, if there is one. */
+  other?: string;
+}
+
+const { title, description, lang = 'en', other } = Astro.props;
+const de = lang === 'de';
+const home = de ? '/de' : '/';
+const support = de ? '/de/support' : '/support';
+const privacy = de ? '/privacy#datenschutzerklärung' : '/privacy';
+const url = (path: string) => new URL(path, Astro.site).href;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0a0c10" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url(path)} />
+    <link rel="canonical" href={url(path)} />
+    {other && <link rel="alternate" hreflang={lang} href={url(path)} />}
+    {other && <link rel="alternate" hreflang={de ? 'en' : 'de'} href={url(other)} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="brand" href={home}><img src="/favicon.svg" alt="" width="36" height="36" />Glassbox</a>
+      <nav>
+        <a href={support}>Support</a>
+        <a href="https://github.com/mikexkllr/glassbox-ai">GitHub</a>
+        {other && <a href={other} hreflang={de ? 'en' : 'de'} lang={de ? 'en' : 'de'}>{de ? 'English' : 'Deutsch'}</a>}
+      </nav>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <div class="wrap">
+        <span>© {new Date().getFullYear()} Mike Keller</span>
+        <nav>
+          <a href={support}>Support</a>
+          <a href={privacy}>{de ? 'Datenschutz' : 'Privacy'}</a>
+          <a href="/imprint">{de ? 'Impressum' : 'Imprint'}</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  header, footer .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+  header { padding-block: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font: 800 1.2rem var(--sans); text-decoration: none; }
+  nav { display: flex; gap: 22px; }
+  nav a { color: var(--muted); font-size: 0.95rem; text-decoration: none; padding-block: 6px; }
+  nav a:hover { color: var(--text); }
+  footer { border-top: 1px solid var(--line); padding-block: 28px; color: var(--muted); font-size: 0.95rem; }
+</style>

@@ -1,0 +1,25 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Support – Glassbox" description="Help with Glassbox: contact, first steps and common problems." other="/de/support">
+  <article class="prose">
+    <h1>Support</h1>
+    <p>Questions, problems or feedback? Write to <a href="mailto:info@my-diary.app?subject=Glassbox">info@my-diary.app</a>, in English or German. You can also <a href="https://github.com/mikexkllr/glassbox-ai/issues">open an issue on GitHub</a>.</p>
+    <p>Please tell us your operating system, the app version and what you were doing when the problem appeared. Never send us an API key.</p>
+    <h2>First steps</h2>
+    <ol>
+      <li>Click the provider button next to the main button and choose your AI provider or a local model.</li>
+      <li>Open the top folder of a local git repository.</li>
+      <li>Choose the whole codebase, a change or a question.</li>
+    </ol>
+    <h2>My project does not open</h2>
+    <p>Glassbox needs a git repository with its history. A project downloaded as a ZIP file has none: run <code>git clone</code> instead, and choose the top folder.</p>
+    <h2>What does it cost?</h2>
+    <p>Glassbox is free. The AI provider you set up may charge you for usage. A local model runs on your own computer.</p>
+    <h2>An explanation looks wrong</h2>
+    <p>Lessons are written by AI and can contain mistakes. The real code is shown next to the explanation; when in doubt, trust the code.</p>
+    <h2>Who can see my code?</h2>
+    <p>Only the AI provider you set up. The <a href="/privacy">privacy policy</a> has the details, and tells you how to delete your data.</p>
+  </article>
+</Layout>

@@ -1,0 +1,40 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Home from '../components/Home.astro';
+
+const t = {
+  title: 'AI wrote the code. Now understand it.',
+  lead: 'Glassbox turns any git repository into a course: short lessons with pictures, the real code line by line, and questions that adapt to your level.',
+  download: 'Download Glassbox',
+  platforms: 'Free and open source, for macOS, Windows and Linux. You bring your own AI key or a local model.',
+  demo: {
+    linesLabel: 'Lines', back: 'Back', next: 'Next step',
+    steps: [
+      { from: 9, to: 10, text: 'Looks for the pass the visitor sent along. No pass at all? Then the door stays shut, with code 401.' },
+      { from: 11, to: 11, text: 'Cuts the word “Bearer” off the front, so that only the pass itself is left.' },
+      { from: 12, to: 13, text: 'Asks who owns this pass. If nobody does, it refuses entry with code 403.' },
+      { from: 14, to: 15, text: 'Writes down who the visitor is and lets the request through.' },
+    ],
+  },
+  waysTitle: 'Three ways in',
+  ways: [
+    ['The whole codebase', 'A course that starts at zero and works through the project.'],
+    ['A change', 'Understand the difference between two branches before you approve it.'],
+    ['A question', 'Ask “How does login work?” and get lessons that answer it.'],
+  ],
+  shots: [
+    ['A path through your project', 'A short warm-up estimates how well you read code. Beginners get every symbol explained; experienced readers skip the basics and get harder questions.', 'A Glassbox course: a path of lessons about a login service, with streak, daily goal and reading level at the side'],
+    ['Try it, don’t just read it', 'Switch the input and watch which lines run. You see what the code does before anyone asks you about it.', 'The “What if?” screen, where changing the input shows which lines of code run'],
+    ['Questions with instant feedback', 'Predict a result, find the right line, match terms. What you miss comes back later. If you are stuck, Glint, the tutor, gives you a hint.', 'A question in a Glassbox lesson with feedback on the chosen answer'],
+  ],
+  aiTitle: 'You choose the AI',
+  ai: 'Use your own key for a provider such as Anthropic, OpenAI, Google Gemini, Mistral, OpenRouter or Amazon Bedrock; it may charge you for usage. Or run a model on your own computer with Ollama, LM Studio or Splash. Lessons are written by AI and can contain mistakes, so the real code is always shown next to them.',
+  codeTitle: 'Your code',
+  code: 'Parts of your code go to the AI provider you set up, and Glassbox asks you before the first time. With a local model, no AI provider sees your code. Your source files are never changed.',
+  privacy: 'Read the privacy policy', privacyHref: '/privacy',
+};
+---
+
+<Layout title="Glassbox: learn your own code, step by step" description={t.lead} other="/de">
+  <Home t={t} />
+</Layout>

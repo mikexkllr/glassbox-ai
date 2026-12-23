@@ -1,0 +1,40 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Home from '../../components/Home.astro';
+
+const t = {
+  title: 'Die KI hat den Code geschrieben. Jetzt verstehst du ihn.',
+  lead: 'Glassbox macht aus jedem Git-Repository einen Kurs: kurze Lektionen mit Bildern, der echte Code Zeile für Zeile und Fragen, die zu deinem Niveau passen.',
+  download: 'Glassbox herunterladen',
+  platforms: 'Kostenlos und Open Source, für macOS, Windows und Linux. Du bringst deinen eigenen KI-Schlüssel oder ein lokales Modell mit.',
+  demo: {
+    linesLabel: 'Zeilen', back: 'Zurück', next: 'Nächster Schritt',
+    steps: [
+      { from: 9, to: 10, text: 'Sucht den Ausweis, den der Besucher mitgeschickt hat. Gar keiner da? Dann bleibt die Tür zu, mit Code 401.' },
+      { from: 11, to: 11, text: 'Schneidet vorne das Wort „Bearer“ ab, damit nur der Ausweis selbst übrig bleibt.' },
+      { from: 12, to: 13, text: 'Fragt, wem dieser Ausweis gehört. Gehört er niemandem, wird der Zutritt mit Code 403 verweigert.' },
+      { from: 14, to: 15, text: 'Merkt sich, wer der Besucher ist, und lässt die Anfrage durch.' },
+    ],
+  },
+  waysTitle: 'Drei Wege hinein',
+  ways: [
+    ['Das ganze Projekt', 'Ein Kurs, der bei null anfängt und sich durch das Projekt arbeitet.'],
+    ['Eine Änderung', 'Verstehe den Unterschied zwischen zwei Branches, bevor du ihn freigibst.'],
+    ['Eine Frage', 'Frag „Wie funktioniert der Login?“ und lerne die Antwort in Lektionen.'],
+  ],
+  shots: [
+    ['Ein Pfad durch dein Projekt', 'Eine kurze Aufwärmrunde schätzt ein, wie gut du Code liest. Neulinge bekommen jedes Zeichen erklärt, Erfahrene überspringen die Grundlagen und bekommen schwerere Fragen.', 'Ein Glassbox-Kurs: ein Pfad aus Lektionen über einen Login-Dienst, daneben Serie, Tagesziel und Leseniveau'],
+    ['Ausprobieren statt nur lesen', 'Ändere die Eingabe und beobachte, welche Zeilen laufen. So siehst du, was der Code tut, bevor dich jemand danach fragt.', 'Der Bildschirm „What if?“: Eine andere Eingabe zeigt, welche Codezeilen laufen'],
+    ['Fragen mit sofortiger Rückmeldung', 'Sag ein Ergebnis voraus, finde die richtige Zeile, ordne Begriffe zu. Was du falsch hattest, kommt später wieder. Hängst du fest, gibt dir Glint, der Tutor, einen Tipp.', 'Eine Frage in einer Glassbox-Lektion mit Rückmeldung zur gewählten Antwort'],
+  ],
+  aiTitle: 'Du wählst die KI',
+  ai: 'Nimm deinen eigenen Schlüssel für einen Anbieter wie Anthropic, OpenAI, Google Gemini, Mistral, OpenRouter oder Amazon Bedrock; dort können Kosten anfallen. Oder lass ein Modell mit Ollama, LM Studio oder Splash auf deinem Computer laufen. Die Lektionen schreibt eine KI, sie können Fehler enthalten. Deshalb steht der echte Code immer daneben.',
+  codeTitle: 'Dein Code',
+  code: 'Teile deines Codes gehen an den KI-Anbieter, den du einrichtest, und Glassbox fragt dich vor dem ersten Mal. Mit einem lokalen Modell sieht kein KI-Anbieter deinen Code. Deine Quelldateien werden nie geändert.',
+  privacy: 'Zur Datenschutzerklärung', privacyHref: '/privacy#datenschutzerklärung',
+};
+---
+
+<Layout lang="de" title="Glassbox: den eigenen Code verstehen" description={t.lead} other="/">
+  <Home t={t} />
+</Layout>

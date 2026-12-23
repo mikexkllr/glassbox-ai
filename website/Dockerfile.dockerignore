@@ -1,0 +1,7 @@
+*
+!PRIVACY.md
+!docs/store/screenshots
+!website
+website/node_modules
+website/dist
+website/.astro

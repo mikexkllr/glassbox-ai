@@ -1,0 +1,58 @@
+---
+import { Image } from 'astro:assets';
+import ReadAlong from './ReadAlong.astro';
+import path from '../../../docs/store/screenshots/1-path.jpg';
+import whatIf from '../../../docs/store/screenshots/4-what-if.jpg';
+import check from '../../../docs/store/screenshots/5-check.jpg';
+
+const { t } = Astro.props;
+const shots = [path, whatIf, check];
+---
+
+<section class="hero wrap">
+  <div>
+    <h1>{t.title}</h1>
+    <p class="lead">{t.lead}</p>
+    <a class="button" href="https://github.com/mikexkllr/glassbox-ai/releases/latest">{t.download}</a>
+    <p class="small">{t.platforms}</p>
+  </div>
+  <ReadAlong {...t.demo} />
+</section>
+
+<section class="wrap ways">
+  <h2>{t.waysTitle}</h2>
+  <div>{t.ways.map(([name, text]: string[]) => <article><h3>{name}</h3><p>{text}</p></article>)}</div>
+</section>
+
+{t.shots.map(([name, text, alt]: string[], i: number) => (
+  <section class="wrap shot">
+    <div><h2>{name}</h2><p>{text}</p></div>
+    <Image src={shots[i]!} alt={alt!} widths={[640, 1040, 1600]} sizes="(max-width: 860px) 100vw, 700px" />
+  </section>
+))}
+
+<section class="wrap facts">
+  <div><h2>{t.aiTitle}</h2><p>{t.ai}</p></div>
+  <div><h2>{t.codeTitle}</h2><p>{t.code} <a href={t.privacyHref}>{t.privacy}</a></p></div>
+</section>
+
+<style>
+  section { padding-block: 56px; }
+  .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; }
+  .hero > * { min-width: 0; }
+  .lead { margin: 22px 0 30px; font-size: 1.2rem; color: #d3d9e6; max-width: 34em; }
+  .small { margin-top: 20px; font-size: 0.95rem; color: var(--muted); max-width: 32em; }
+  .ways > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 28px; }
+  .ways article { border-top: 4px solid var(--mint); padding-top: 18px; }
+  .ways article:nth-child(2) { border-color: var(--blue); }
+  .ways article:nth-child(3) { border-color: var(--warm); }
+  .ways p, .shot p, .facts p { margin-top: 10px; color: var(--muted); }
+  .shot { display: grid; grid-template-columns: 1fr 2fr; gap: 48px; align-items: center; }
+  .shot img { border: 1px solid var(--line); border-radius: 18px; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; padding-bottom: 104px; }
+  @media (max-width: 860px) {
+    section { padding-block: 36px; }
+    .hero, .ways > div, .shot, .facts { grid-template-columns: 1fr; gap: 28px; }
+    .facts { padding-bottom: 72px; }
+  }
+</style>

@@ -128,9 +128,9 @@ GUT ZU WISSEN
 
 | Field | Value |
 |---|---|
-| Support URL | `https://github.com/mikexkllr/glassbox-ai/issues` |
-| Marketing URL | `https://github.com/mikexkllr/glassbox-ai` |
-| Privacy policy URL | `https://github.com/mikexkllr/glassbox-ai/blob/main/PRIVACY.md` (works once `PRIVACY.md` is on `main`) |
+| Support URL | `https://glassbox.mikekeller.cloud/support` (German: `/de/support`) |
+| Marketing URL | `https://glassbox.mikekeller.cloud` (German: `/de`) |
+| Privacy policy URL | `https://glassbox.mikekeller.cloud/privacy` (built from `PRIVACY.md`) |
 | Primary category | Developer Tools |
 | Secondary category | Education |
 | Price | Free (suggestion) |

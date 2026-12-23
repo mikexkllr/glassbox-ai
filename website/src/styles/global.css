@@ -1,0 +1,35 @@
+:root {
+  --bg: #0a0c10; --panel: #11151d; --raised: #1a1f2b; --line: #252b3a;
+  --text: #eef1f8; --muted: #a3adc2; --mint: #82dfc1; --mint-deep: #4a8f78;
+  --blue: #7c9cff; --warm: #ffb86b;
+  --sans: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif;
+  --body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--body); }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { font-family: var(--sans); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.3rem, 5.4vw, 4rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.6rem, 3.2vw, 2.3rem); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.2rem; font-weight: 700; }
+p { margin: 0; text-wrap: pretty; }
+a { color: var(--mint); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.button {
+  display: inline-block; padding: 14px 26px; border-radius: 16px; background: var(--mint); color: #08110e;
+  font: 800 1rem var(--sans); text-decoration: none; box-shadow: 0 5px 0 var(--mint-deep);
+}
+.button:hover { filter: brightness(1.06); }
+.button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--mint-deep); }
+.prose { width: min(720px, 100% - 40px); margin: 56px auto 96px; }
+.prose h1 { font-size: clamp(2rem, 5vw, 2.8rem); margin: 0 0 20px; }
+.prose h2 { font-size: 1.4rem; margin: 40px 0 10px; }
+.prose p, .prose ul, .prose ol { margin: 0 0 16px; color: #d3d9e6; }
+.prose li { margin-bottom: 6px; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 64px 0; }
+.prose code { font: 0.88em var(--mono); background: var(--raised); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

@@ -67,6 +67,14 @@ If you install Glassbox from the App Store, Apple handles downloads and updates 
 own privacy policy. Versions from GitHub check GitHub for updates, and GitHub sees your IP
 address.
 
+## This website
+
+glassbox.mikekeller.cloud sets no cookies and uses no analytics. Our server, hosted
+by IONOS SE in the EU, needs your IP address to deliver the pages and does not keep it in
+an access log.
+
+Legal basis: our legitimate interest in running the website (Art. 6(1)(f) GDPR).
+
 ## Deleting your data
 
 Local data is deleted when you delete the app's data folder:
@@ -162,6 +170,15 @@ endet.
 Installierst du Glassbox aus dem App Store, übernimmt Apple Download und Updates nach
 seiner eigenen Datenschutzerklärung. Versionen von GitHub suchen dort nach Updates; GitHub
 sieht dabei deine IP-Adresse.
+
+## Diese Website
+
+glassbox.mikekeller.cloud setzt keine Cookies und nutzt keine Analysedienste. Unser Server
+steht bei IONOS SE in der EU. Er braucht deine IP-Adresse, um die Seiten auszuliefern, und
+speichert sie nicht in einem Zugriffsprotokoll.
+
+Rechtsgrundlage: unser berechtigtes Interesse am Betrieb der Website (Art. 6 Abs. 1 lit. f
+DSGVO).
 
 ## Daten löschen
 

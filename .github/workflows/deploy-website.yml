@@ -1,0 +1,46 @@
+name: Deploy Website
+
+# Builds website/ as a container and ships it to the VPS over SSH.
+# Server side: /opt/sites/glassbox-website (compose file) and
+# /opt/proxy/sites/glassbox-website.caddy (domain + certificate).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'PRIVACY.md'
+      - 'docs/store/screenshots/**'
+      - '.github/workflows/deploy-website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -f website/Dockerfile -t glassbox-website:latest .
+
+      # The key can do one thing on the VPS: replace this site's container.
+      - name: Deploy to the VPS
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/deploy_key)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          docker save glassbox-website:latest | gzip | ssh -i ~/.ssh/deploy_key "$TARGET" glassbox-website
+
+      - name: Check the live site
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 3 -o /dev/null https://glassbox.mikekeller.cloud/privacy
